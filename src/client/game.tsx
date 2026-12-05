@@ -11,6 +11,17 @@ import { Play, type PlayEnd } from './components/Play';
 
 type View = { kind: 'home' } | { kind: 'play'; runId: string; hearts: number } | { kind: 'result'; end: PlayEnd; res: FinishResponse | null; err?: string } | { kind: 'watch'; run: Run; name: string };
 
+type Tab = 'today' | 'pond' | 'me';
+
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+      {on ? <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+    </svg>
+  );
+}
+
 const fmt = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 function useCountdown(seconds: number) {
   const [left, setLeft] = useState(seconds);
@@ -45,7 +56,7 @@ function RescueBar({ r, compact = false }: { r: Rescue; compact?: boolean }) {
   return (
     <div className={compact ? '' : 'glass p-3'} style={r.reached && !compact ? { borderColor: 'var(--gold)' } : undefined}>
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-extrabold tracking-widest muted">🐸 SUBREDDIT RESCUE GOAL</p>
+        <p className="text-xs font-extrabold tracking-widest muted">SUBREDDIT RESCUE GOAL</p>
         <p className="text-sm font-black" style={{ color: r.reached ? 'var(--gold-2)' : 'var(--frog-2)' }}>
           {r.saved} / {r.goal}
         </p>
@@ -54,7 +65,7 @@ function RescueBar({ r, compact = false }: { r: Rescue; compact?: boolean }) {
         <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: r.reached ? 'linear-gradient(90deg,#f5c518,#ffdc5a)' : 'linear-gradient(90deg,var(--frog),var(--frog-2))' }} />
       </div>
       <p className="text-xs muted mt-1.5">
-        {r.reached ? '🎉 Goal reached! Everyone gets golden frogs and a bonus heart tomorrow.' : `Every frog that reaches home counts. ${r.goal - r.saved} more and everyone gets golden frogs + a bonus heart tomorrow.`}
+        {r.reached ? 'Goal reached! Everyone gets golden frogs and a bonus heart tomorrow.' : `Every frog that reaches home counts. ${r.goal - r.saved} more and everyone gets golden frogs + a bonus heart tomorrow.`}
       </p>
     </div>
   );
@@ -66,7 +77,7 @@ function Outfits({ streak, loggedIn }: { streak: number; loggedIn: boolean }) {
   const wearing = OUTFITS.filter((o) => streak >= o.days).pop();
   return (
     <div className="glass p-3">
-      <p className="text-[11px] font-extrabold tracking-widest muted mb-2">🎩 FROG OUTFITS · PLAY DAYS IN A ROW TO EARN THEM</p>
+      <p className="text-xs font-extrabold tracking-widest muted mb-2">FROG OUTFITS · PLAY DAYS IN A ROW TO EARN THEM</p>
       <div className="grid grid-cols-4 gap-2">
         {OUTFITS.map((o) => {
           const got = streak >= o.days;
@@ -75,13 +86,13 @@ function Outfits({ streak, loggedIn }: { streak: number; loggedIn: boolean }) {
               <span className="text-2xl" style={{ filter: got ? 'none' : 'grayscale(1) opacity(.35)' }}>
                 {o.icon}
               </span>
-              <span className="text-[10px] font-bold text-center leading-tight mt-0.5">{o.name}</span>
-              <span className="text-[10px] muted">{got ? (wearing?.outfit === o.outfit ? 'wearing' : 'earned') : `${o.days} days`}</span>
+              <span className="text-xs font-bold text-center leading-tight mt-0.5">{o.name}</span>
+              <span className="text-xs muted">{got ? (wearing?.outfit === o.outfit ? 'wearing' : 'earned') : `${o.days} days`}</span>
             </div>
           );
         })}
       </div>
-      <p className="text-xs muted mt-2">{streak > 0 ? `🔥 ${streak}-day streak. ` : ''}{next ? `Next: ${next.icon} ${next.name} at ${next.days} days in a row.` : 'You earned every outfit. Long live the Frog King! 👑'}</p>
+      <p className="text-xs muted mt-2">{streak > 0 ? `${streak}-day streak. ` : ''}{next ? `Next: ${next.icon} ${next.name} at ${next.days} days in a row.` : 'You earned every outfit. Long live the Frog King! 👑'}</p>
     </div>
   );
 }
@@ -91,23 +102,23 @@ function YesterdayCard({ data }: { data: StateResponse }) {
   if (!y) return null;
   return (
     <div className="glass p-3">
-      <p className="text-[11px] font-extrabold tracking-widest muted mb-1">📰 YESTERDAY IN THE POND · DAY {y.num}</p>
+      <p className="text-xs font-extrabold tracking-widest muted mb-1">YESTERDAY IN THE POND · DAY {y.num}</p>
       {y.winner && (
         <p className="text-sm">
-          🏆 <b>Frog of the Day:</b> u/{y.winner.name} · {y.winner.score}
+          <b>Frog of the Day:</b> u/{y.winner.name} · {y.winner.score}
         </p>
       )}
       {y.deadliest && (
         <p className="text-sm">
-          ☠️ <b>Deadliest spot:</b> {DEATH_TEXT[y.deadliest.kind].icon} {y.deadliest.n} {DEATH_TEXT[y.deadliest.kind].verb} in {WORLDS[y.deadliest.world].name}
+          <b>Deadliest spot:</b> {DEATH_TEXT[y.deadliest.kind].icon} {y.deadliest.n} {DEATH_TEXT[y.deadliest.kind].verb} in {WORLDS[y.deadliest.world].name}
         </p>
       )}
       <p className="text-sm">
-        🐸 <b>Rescue:</b> {y.saved}/{y.goal} {y.rescued ? '✅ reached!' : 'not reached'}
+        <b>Rescue:</b> {y.saved}/{y.goal} {y.rescued ? 'reached!' : 'not reached'}
       </p>
       {y.voted && (
         <p className="text-sm">
-          🗳️ <b>Vote picked:</b> {WORLDS[y.voted].icon} {WORLDS[y.voted].name}
+          <b>Vote picked:</b> {WORLDS[y.voted].name}
         </p>
       )}
     </div>
@@ -122,7 +133,7 @@ function Route({ course }: { course: Course }) {
           {i > 0 && <span className="muted">→</span>}
           <span className="chip !text-[13px]" style={course.vote === g.world ? { borderColor: 'var(--gold)', color: 'var(--gold-2)' } : undefined}>
             {WORLDS[g.world].icon} {WORLDS[g.world].name}
-            {course.vote === g.world && ' 🗳️'}
+            {course.vote === g.world && ' · voted'}
           </span>
         </span>
       ))}
@@ -137,7 +148,7 @@ function DeathMap({ data }: { data: StateResponse }) {
   const worst = data.stats.deaths[0];
   return (
     <div className="glass p-3">
-      <p className="text-[11px] font-extrabold tracking-widest muted mb-2">☠️ WHERE FROGS FELL TODAY</p>
+      <p className="text-xs font-extrabold tracking-widest muted mb-2">WHERE FROGS FELL TODAY</p>
       <div className="relative h-14 rounded-xl overflow-hidden flex" style={{ background: 'rgba(255,255,255,.05)' }}>
         {c.segments.map((g) => (
           <div key={g.start} className="h-full flex items-end justify-center pb-1 text-base border-r border-white/10" style={{ width: `${((g.end - g.start) / c.length) * 100}%` }}>
@@ -159,11 +170,11 @@ function Board({ data }: { data: StateResponse }) {
   if (!data.stats.top.length) return null;
   return (
     <div className="glass p-3">
-      <p className="text-[11px] font-extrabold tracking-widest muted mb-1">🏆 TODAY’S TOP FROGS</p>
+      <p className="text-xs font-extrabold tracking-widest muted mb-1">TODAY’S TOP FROGS</p>
       {data.stats.top.map((r, i) => (
         <p key={r.name} className="flex justify-between text-sm py-0.5" style={r.name === data.me.name ? { color: 'var(--frog-2)', fontWeight: 900 } : undefined}>
           <span>
-            {['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`} u/{r.name} {r.finished && '🏁'}
+            {i + 1}. u/{r.name} {r.finished && '🏁'}
           </span>
           <b>{r.score}</b>
         </p>
@@ -189,7 +200,7 @@ function Vote({ data, setData }: { data: StateResponse; setData: (d: StateRespon
   };
   return (
     <div className="glass p-3">
-      <p className="text-[11px] font-extrabold tracking-widest muted">🗳️ VOTE TOMORROW’S THIRD WORLD</p>
+      <p className="text-xs font-extrabold tracking-widest muted">VOTE TOMORROW’S THIRD WORLD</p>
       <p className="text-xs muted mb-2">The world with the most votes at midnight joins tomorrow’s course for everyone.</p>
       <div className="grid grid-cols-3 gap-2">
         {opts.map((w) => {
@@ -199,8 +210,8 @@ function Vote({ data, setData }: { data: StateResponse; setData: (d: StateRespon
             <button key={w} onClick={() => void cast(w)} aria-pressed={mine} className="rounded-2xl p-2 flex flex-col items-center gap-0.5 relative overflow-hidden" style={{ background: 'rgba(255,255,255,.06)', border: `1.5px solid ${mine ? 'var(--frog)' : 'var(--glass-line)'}` }}>
               <span className="absolute inset-x-0 bottom-0" style={{ height: `${total ? (n / total) * 100 : 0}%`, background: 'rgba(76,195,90,.18)' }} />
               <span className="text-2xl relative">{WORLDS[w].icon}</span>
-              <span className="text-[11px] font-extrabold relative text-center leading-tight">{WORLDS[w].name}</span>
-              <span className="text-[11px] muted relative">
+              <span className="text-xs font-extrabold relative text-center leading-tight">{WORLDS[w].name}</span>
+              <span className="text-xs muted relative">
                 {n} vote{n === 1 ? '' : 's'}
                 {mine && ' · you'}
               </span>
@@ -221,6 +232,11 @@ function App() {
   const [soundOn, setSoundOn] = useState(sound.enabled);
   // ghost frogs are off by default: they share your frog's spot and can distract
   const [ghostsOn, setGhostsOn] = useState(() => store.get('ghosts') === '1');
+  const [tab, setTabState] = useState<Tab>(() => (['today', 'pond', 'me'].includes(store.get('tab') ?? '') ? (store.get('tab') as Tab) : 'today'));
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    store.set('tab', t);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -253,8 +269,8 @@ function App() {
       }
       if (m.type === 'rescue') {
         sound.home();
-        toast(`🎉 u/${m.name} saved frog #${m.goal}! Rescue goal reached: golden frogs for everyone tomorrow!`);
-        setFeed((f) => [{ id: ++n, text: `🎉 Rescue goal reached thanks to u/${m.name}!` }, ...f].slice(0, 4));
+        toast(`u/${m.name} saved frog #${m.goal}! Rescue goal reached: golden frogs for everyone tomorrow!`);
+        setFeed((f) => [{ id: ++n, text: `Rescue goal reached thanks to u/${m.name}!` }, ...f].slice(0, 4));
         setData((d) => (d ? { ...d, stats: { ...d.stats, rescue: { ...d.stats.rescue, saved: Math.max(d.stats.rescue.saved, m.goal), reached: true } } } : d));
         return;
       }
@@ -297,7 +313,7 @@ function App() {
   const ghosts = useMemo(() => {
     if (!data) return [];
     const g = [];
-    if (data.stats.ghost && data.stats.ghost.name !== data.me.name) g.push({ ...data.stats.ghost, name: `👑 ${data.stats.ghost.name}` });
+    if (data.stats.ghost && data.stats.ghost.name !== data.me.name) g.push({ ...data.stats.ghost, name: `leader ${data.stats.ghost.name}` });
     if (data.me.ghost) g.push({ ...data.me.ghost, name: 'your best' });
     return g;
   }, [data]);
@@ -397,17 +413,17 @@ function App() {
             <h1 className="title-font text-3xl mt-2" style={{ color: finished ? 'var(--frog-2)' : '#ff7b7b' }}>
               {finished ? 'You brought her home!' : `Your frog ${DEATH_TEXT[death!].verb}!`}
             </h1>
-            {finished && <p className="muted text-sm mt-1">Mom was waiting at the Home Pond. Day complete! 🏁</p>}
+            {finished && <p className="muted text-sm mt-1">Mom was waiting at the Home Pond. Day complete 🏁</p>}
           </div>
           <div className="glass p-4 text-center">
             <p className="title-font text-5xl" style={{ color: 'var(--gold-2)' }}>
               {score}
             </p>
             <p className="text-sm muted mt-1">
-              {o?.meters ?? end.meters} m · 🪰 {o?.flies ?? end.flies} flies{finished ? ' · +500 home bonus' : ''}
+              {o?.meters ?? end.meters} m · {o?.flies ?? end.flies} flies{finished ? ' · +500 home bonus' : ''}
             </p>
-            {res?.best && <p className="chip mt-2 !text-sm">⭐ New personal best today</p>}
-            {res?.rank && <p className="font-black mt-2">🏆 #{res.rank} today</p>}
+            {res?.best && <p className="chip mt-2 !text-sm">New personal best today</p>}
+            {res?.rank && <p className="font-black mt-2">#{res.rank} today</p>}
             {!res && !view.err && <p className="text-xs muted mt-2">The server is replaying your run to check it…</p>}
             {view.err && <p className="text-sm mt-2" style={{ color: '#ff9b9b' }}>{view.err}</p>}
             <div className="mt-3">
@@ -415,19 +431,19 @@ function App() {
               <p className="text-xs muted mt-1">{finished ? (hearts > 0 ? `Your best score is on the board. ${hearts} heart${hearts === 1 ? '' : 's'} left if you want to try for more.` : 'Your best score is on the board. See you tomorrow!') : hearts > 0 ? `${hearts} heart${hearts === 1 ? '' : 's'} left today.` : `No hearts left. Your frog rests until midnight UTC (${fmt(resetIn)}).`}</p>
             </div>
           </div>
-          {finished && res && <p className="text-center font-black" style={{ color: 'var(--frog-2)' }}>🐸 Your frog counts for the rescue goal!</p>}
+          {finished && res && <p className="text-center font-black" style={{ color: 'var(--frog-2)' }}>Your frog counts for the rescue goal!</p>}
           <RescueBar r={data.stats.rescue} />
           {hearts > 0 && data.isToday && (
             <button className="btn btn-frog text-lg" onClick={() => void start()} disabled={busy}>
-              {finished ? '⭐ Try for a better score' : '🐸 Hop again'} (uses a heart)
+              {finished ? 'Try for a better score' : 'Hop again'} (uses a heart)
             </button>
           )}
           <div className="flex gap-2">
             <button className="btn btn-ghost flex-1" onClick={() => void share()} disabled={me.shared}>
-              {me.shared ? 'Shared ✓' : '💬 Share result'}
+              {me.shared ? 'Shared ✓' : 'Share result'}
             </button>
             <button className="btn btn-ghost flex-1" onClick={() => setView({ kind: 'home' })}>
-              🏠 Pond
+              Back to the pond
             </button>
           </div>
           <Board data={data} />
@@ -438,139 +454,176 @@ function App() {
     );
   }
 
-  // home
+  // home: three tabs keep the screen short
   const top = data.stats.top[0];
+  const join = async () => {
+    try {
+      toast((await api.subscribe()).message);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not join.');
+    }
+  };
   return (
-    <div className="h-full scroll overflow-y-auto">
-      <div className="max-w-[460px] mx-auto p-4 flex flex-col gap-3">
-        <div className="flex items-start">
-          <div className="flex-1">
-            <p className="text-[11px] font-extrabold tracking-widest muted">
-              DAY {data.course.num} · {data.dayLabel.toUpperCase()}
-            </p>
-            <h1 className="title-font text-4xl leading-none mt-1" style={{ color: 'var(--frog-2)' }}>
-              Ribbit Run
-            </h1>
-          </div>
-          <button className="btn btn-ghost !min-h-10 !px-3" onClick={() => setSoundOn(sound.toggle())} aria-label={soundOn ? 'Sound off' : 'Sound on'}>
-            {soundOn ? '🔔' : '🔕'}
-          </button>
-        </div>
-
-        <div className="relative rounded-3xl overflow-hidden" style={{ height: 210, background: '#111', border: '1px solid var(--glass-line)' }}>
-          <Play course={data.course} ghosts={[]} deaths={data.stats.deaths} mode="attract" run={attractRun} />
-          {!data.stats.ghost && <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none"><span className="chip">Today’s course · be the first to set a score</span></div>}
-        </div>
-
-        {data.stats.golden && (
-          <div className="glass p-3 text-center pop-in" style={{ borderColor: 'var(--gold)' }}>
-            <p className="font-black" style={{ color: 'var(--gold-2)' }}>
-              🎉 Yesterday the subreddit reached its rescue goal!
-            </p>
-            <p className="text-xs muted">Golden frogs and a bonus heart for everyone today 💛</p>
-          </div>
-        )}
-        <Route course={data.course} />
-        {data.course.vote && <p className="text-xs text-center muted -mt-1">🗳️ {WORLDS[data.course.vote].name} was picked by yesterday’s vote.</p>}
-
-        <div className="glass p-4 flex flex-col items-center gap-2">
-          <Hearts n={me.heartsLeft} max={me.heartsMax} golden={data.stats.golden} size="text-3xl" />
-          <p className="text-xs muted text-center">
-            {me.heartsMax} hearts today{me.heartsMax > 3 ? ' (bonus heart!)' : ''}: each run uses one. Bring the little frog home to her mom at the Home Pond to complete your day.
+    <div className="h-full flex flex-col">
+      <div className="max-w-[460px] w-full mx-auto px-4 pt-4 pb-2 flex items-start">
+        <div className="flex-1">
+          <p className="text-xs font-extrabold tracking-widest muted">
+            DAY {data.course.num} · {data.dayLabel.toUpperCase()}
           </p>
-          {!data.isToday ? (
-            <p className="text-sm text-center">This was an earlier day’s course. Today’s course is a new post.</p>
-          ) : me.heartsLeft > 0 ? (
-            <button className="btn btn-frog text-xl w-full" onClick={() => void start()} disabled={busy}>
-              {me.completed ? '⭐ Try for a better score' : '🐸 Hop in!'}
-            </button>
-          ) : (
-            <p className="font-black text-center">💤 Your frog is resting. Hearts refill in {fmt(resetIn)}</p>
-          )}
-          <p className="text-xs font-bold muted">👆 Tap = hop · Hold = big leap · ⌨️ Space works too</p>
-          <button
-            className="chip !text-xs"
-            aria-pressed={ghostsOn}
-            onClick={() => {
-              const on = !ghostsOn;
-              setGhostsOn(on);
-              store.set('ghosts', on ? '1' : '0');
-              toast(on ? 'Ghosts on: race the leader and your best run.' : 'Ghosts off: just you and the course.');
-            }}
-            style={ghostsOn ? { borderColor: 'var(--frog)', color: 'var(--frog-2)' } : undefined}
-          >
-            👻 Race the leader’s ghost: {ghostsOn ? 'On' : 'Off'}
-          </button>
-          {me.completed && <p className="chip !text-sm" style={{ borderColor: 'var(--frog)', color: 'var(--frog-2)' }}>✅ Day complete: you brought her home today</p>}
-          {me.best > 0 && (
-            <p className="text-sm">
-              Your best today: <b style={{ color: 'var(--gold-2)' }}>{me.best}</b>
-              {data.stats.rank && ` · #${data.stats.rank}`}
-              {me.streak > 1 && ` · 🔥 ${me.streak}-day streak`}
-              {me.badge && ` · ${me.badge}`}
-            </p>
-          )}
+          <h1 className="title-font text-4xl leading-none mt-1" style={{ color: 'var(--frog-2)' }}>
+            Ribbit Run
+          </h1>
         </div>
-
-        {feed.length > 0 && (
-          <div className="glass p-3">
-            <p className="text-[11px] font-extrabold tracking-widest muted mb-1">🔴 LIVE</p>
-            {feed.map((f) => (
-              <p key={f.id} className="text-sm ticker-in">
-                {f.text}
-              </p>
-            ))}
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            ['🐸', data.stats.players, 'frogs today'],
-            ['🏁', data.stats.finishes, 'made it home'],
-            ['☠️', data.stats.runs - data.stats.finishes, 'falls'],
-          ].map(([i, n, l]) => (
-            <div key={String(l)} className="glass py-2">
-              <p className="text-lg font-black">
-                {i} {n}
-              </p>
-              <p className="text-[11px] muted">{l}</p>
-            </div>
+        <button className="btn btn-ghost !min-h-10 !px-3" onClick={() => setSoundOn(sound.toggle())} aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'} aria-pressed={soundOn}>
+          <SoundIcon on={soundOn} />
+        </button>
+      </div>
+      <div className="max-w-[460px] w-full mx-auto px-4" role="tablist" aria-label="Sections">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid var(--glass-line)' }}>
+          {(
+            [
+              ['today', 'Today'],
+              ['pond', 'Pond'],
+              ['me', 'Me'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="rounded-xl py-2 text-sm font-extrabold" style={tab === id ? { background: 'var(--frog)', color: '#0d2a12' } : { color: 'var(--snow)' }}>
+              {label}
+            </button>
           ))}
         </div>
+      </div>
 
-        {top && (
-          <button className="btn btn-ghost" onClick={() => setView({ kind: 'watch', run: data.stats.ghost!.run, name: top.name })}>
-            ▶ Watch u/{top.name}’s run ({top.score})
-          </button>
-        )}
-        <RescueBar r={data.stats.rescue} />
-        <Outfits streak={me.streak} loggedIn={me.loggedIn} />
-        <YesterdayCard data={data} />
-        <DeathMap data={data} />
-        <Board data={data} />
-        <Vote data={data} setData={setData} />
-        <div className="flex gap-2">
-          {me.runs.length > 0 && (
-            <button className="btn btn-ghost flex-1" onClick={() => void share()} disabled={me.shared}>
-              {me.shared ? 'Shared ✓' : '💬 Share result'}
-            </button>
+      <div className="flex-1 min-h-0 scroll overflow-y-auto">
+        <div className="max-w-[460px] mx-auto p-4 flex flex-col gap-3" role="tabpanel">
+          {tab === 'today' && (
+            <>
+              <div className="relative rounded-3xl overflow-hidden" style={{ height: 200, background: '#111', border: '1px solid var(--glass-line)' }}>
+                <Play course={data.course} ghosts={[]} deaths={data.stats.deaths} mode="attract" run={attractRun} />
+                {!data.stats.ghost && (
+                  <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
+                    <span className="chip">Today’s course · be the first to set a score</span>
+                  </div>
+                )}
+              </div>
+              {data.stats.golden && (
+                <div className="glass p-3 text-center pop-in" style={{ borderColor: 'var(--gold)' }}>
+                  <p className="font-black" style={{ color: 'var(--gold-2)' }}>
+                    The subreddit reached yesterday’s rescue goal!
+                  </p>
+                  <p className="text-xs muted">Golden frogs and a bonus heart for everyone today.</p>
+                </div>
+              )}
+              <Route course={data.course} />
+              {data.course.vote && <p className="text-xs text-center muted -mt-1">{WORLDS[data.course.vote].name} was picked by yesterday’s vote.</p>}
+              <div className="glass p-4 flex flex-col items-center gap-2">
+                <Hearts n={me.heartsLeft} max={me.heartsMax} golden={data.stats.golden} size="text-3xl" />
+                <p className="text-sm muted text-center">
+                  {me.heartsMax} hearts today{me.heartsMax > 3 ? ' (bonus heart!)' : ''}. Each run uses one. Bring the little frog home to her mom at the Home Pond.
+                </p>
+                {!data.isToday ? (
+                  <p className="text-sm text-center">This was an earlier day’s course. Today’s course is a new post.</p>
+                ) : me.heartsLeft > 0 ? (
+                  <button className="btn btn-frog text-xl w-full" onClick={() => void start()} disabled={busy}>
+                    {me.completed ? 'Try for a better score' : 'Hop in!'}
+                  </button>
+                ) : (
+                  <p className="font-black text-center">Your frog is resting. Hearts refill in {fmt(resetIn)}</p>
+                )}
+                <p className="text-xs font-bold muted text-center">Tap to hop · Hold to leap higher · Space works too</p>
+                {me.completed && (
+                  <p className="chip !text-sm" style={{ borderColor: 'var(--frog)', color: 'var(--frog-2)' }}>
+                    Day complete: you brought her home 🏁
+                  </p>
+                )}
+                {me.best > 0 && (
+                  <p className="text-sm">
+                    Your best today: <b style={{ color: 'var(--gold-2)' }}>{me.best}</b>
+                    {data.stats.rank && ` · #${data.stats.rank}`}
+                  </p>
+                )}
+              </div>
+              <RescueBar r={data.stats.rescue} />
+              {feed.length > 0 && (
+                <div className="glass p-3">
+                  <p className="text-xs font-extrabold tracking-widest mb-1" style={{ color: '#ff8a8a' }}>
+                    LIVE
+                  </p>
+                  {feed.map((f) => (
+                    <p key={f.id} className="text-sm ticker-in">
+                      {f.text}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </>
           )}
-          <button
-            className="btn btn-ghost flex-1"
-            onClick={async () => {
-              try {
-                toast((await api.subscribe()).message);
-              } catch (e) {
-                toast(e instanceof Error ? e.message : 'Could not join.');
-              }
-            }}
-          >
-            🔔 Join for tomorrow
-          </button>
+
+          {tab === 'pond' && (
+            <>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {(
+                  [
+                    [data.stats.players, 'frogs today'],
+                    [data.stats.finishes, 'made it home'],
+                    [data.stats.runs - data.stats.finishes, 'falls'],
+                  ] as const
+                ).map(([n, l]) => (
+                  <div key={l} className="glass py-2">
+                    <p className="text-xl font-black">{n}</p>
+                    <p className="text-xs muted">{l}</p>
+                  </div>
+                ))}
+              </div>
+              {top && (
+                <button className="btn btn-ghost" onClick={() => setView({ kind: 'watch', run: data.stats.ghost!.run, name: top.name })}>
+                  ▶ Watch u/{top.name}’s run ({top.score})
+                </button>
+              )}
+              <Board data={data} />
+              <DeathMap data={data} />
+              <YesterdayCard data={data} />
+            </>
+          )}
+
+          {tab === 'me' && (
+            <>
+              {!me.loggedIn && <p className="glass p-3 text-sm">Log in to Reddit to keep your streak, outfits and score.</p>}
+              <Outfits streak={me.streak} loggedIn={me.loggedIn} />
+              <div className="glass p-3 flex items-center gap-3">
+                <div className="flex-1">
+                  <p className="font-extrabold">Race the leader’s ghost</p>
+                  <p className="text-xs muted">Show today’s leader and your best run as faint ghost frogs.</p>
+                </div>
+                <button
+                  className="btn btn-ghost !min-h-9 !px-3 text-sm"
+                  aria-pressed={ghostsOn}
+                  onClick={() => {
+                    const on = !ghostsOn;
+                    setGhostsOn(on);
+                    store.set('ghosts', on ? '1' : '0');
+                    toast(on ? 'Ghosts on: race the leader and your best run.' : 'Ghosts off: just you and the course.');
+                  }}
+                  style={ghostsOn ? { borderColor: 'var(--frog)', color: 'var(--frog-2)' } : undefined}
+                >
+                  {ghostsOn ? 'On' : 'Off'}
+                </button>
+              </div>
+              <Vote data={data} setData={setData} />
+              <div className="flex gap-2">
+                {me.runs.length > 0 && (
+                  <button className="btn btn-ghost flex-1" onClick={() => void share()} disabled={me.shared}>
+                    {me.shared ? 'Shared ✓' : 'Share result'}
+                  </button>
+                )}
+                <button className="btn btn-ghost flex-1" onClick={() => void join()}>
+                  Join for tomorrow
+                </button>
+              </div>
+              <p className="text-xs muted text-center pb-2">Same course for everyone today. Every score is replayed on the server.</p>
+            </>
+          )}
         </div>
-        <p className="text-[11px] muted text-center pb-4">
-          Same course for everyone today · Every score is replayed on the server · Streak badges: 🐸 2 · 🍃 5 · 🌿 10 · 👑 20 days
-        </p>
       </div>
       <Toasts />
     </div>

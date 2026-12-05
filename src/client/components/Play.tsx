@@ -265,7 +265,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
               )}
               {mode === 'watch' && <span className="chip">▶ Watching a replay</span>}
               <div className="flex-1" />
-              <span className="chip">🪰 {hud.flies}</span>
+              <span className="chip">{hud.flies} flies</span>
               <span className="title-font text-xl" style={{ color: 'var(--gold-2)' }}>
                 {hud.score}
               </span>
@@ -276,7 +276,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
               ))}
               <div className="absolute inset-y-0 left-0" style={{ width: `${hud.progress * 100}%`, background: 'var(--frog)' }} />
             </div>
-            <div className="flex mt-1 text-[11px] font-bold muted">
+            <div className="flex mt-1 text-xs font-bold muted">
               {course.segments.map((g) => (
                 <span key={g.start} className="truncate" style={{ width: `${((g.end - g.start) / course.length) * 100}%` }}>
                   {WORLDS[g.world].icon} {WORLDS[g.world].name}
@@ -289,7 +289,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
               <p key={hud.count} className="title-font pop-in" style={{ fontSize: 96, color: 'var(--frog-2)', WebkitTextStroke: '4px #0d2a12', paintOrder: 'stroke fill', textShadow: '0 6px 24px rgba(0,0,0,.5)' }}>
                 {hud.count}
               </p>
-              <p className="font-extrabold text-lg mt-2 glass px-4 py-2">👆 Tap = hop · Hold = big leap</p>
+              <p className="font-extrabold text-lg mt-2 glass px-4 py-2">Tap to hop · Hold to leap higher</p>
             </div>
           )}
           {hud.banner && !hud.count && (
