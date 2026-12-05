@@ -25,6 +25,8 @@ export type Me = {
   heartsLeft: number;
   /** 3, or 4 the day after the community reached its rescue goal. */
   heartsMax: number;
+  /** True once the player brought the frog home today. */
+  completed: boolean;
   best: number;
   runs: RunSummary[];
   streak: number;
@@ -66,7 +68,8 @@ export type StateResponse = {
 
 export type StartResponse = { ok: true; runId: string; heartsLeft: number };
 export type FinishRequest = { runId: string; run: Run };
-export type FinishResponse = { ok: true; outcome: Outcome; best: boolean; rank: number | null; heartKept: boolean; state: StateResponse };
+/** `completed`: this run brought the frog home, so the player's day is complete (their best score stays on the board). */
+export type FinishResponse = { ok: true; outcome: Outcome; best: boolean; rank: number | null; completed: boolean; state: StateResponse };
 export type SimpleResponse = { ok: boolean; message: string };
 
 export type LiveMessage =

@@ -167,7 +167,7 @@ export async function buildState(deps: Deps, key: string, who: Ident | null): Pr
   for (const w of WORLD_IDS) if (votesRaw[w]) votes[w] = Number(votesRaw[w]);
   let rank: number | null = null;
   const [rescue, golden, yesterday, heartsMax] = await Promise.all([rescueOf(kv, key), goldenDay(kv, key), yesterdayOf(kv, key), heartsMaxFor(kv, key)]);
-  const me: Me = { loggedIn: !!who, name: who?.name ?? null, heartsLeft: heartsMax, heartsMax, best: 0, runs: [], streak: 0, badge: null, vote: null, shared: false, ghost: null };
+  const me: Me = { loggedIn: !!who, name: who?.name ?? null, heartsLeft: heartsMax, heartsMax, completed: false, best: 0, runs: [], streak: 0, badge: null, vote: null, shared: false, ghost: null };
   if (who) {
     const [used, mineRaw, u, myVote, shared, myBest, r, total] = await Promise.all([
       kv.hGet(`d:${key}:hearts`, who.userId),
@@ -180,6 +180,7 @@ export async function buildState(deps: Deps, key: string, who: Ident | null): Pr
       kv.zCard(`d:${key}:lb`),
     ]);
     me.heartsLeft = Math.max(0, heartsMax - Number(used ?? 0));
+    me.completed = !!(await kv.hGet(`d:${key}:done`, who.userId));
     me.runs = parse<RunSummary[]>(mineRaw, []);
     me.best = me.runs.reduce((m, x) => Math.max(m, x.score), 0);
     const alive = u.last === key || u.last === addDays(key, -1);
@@ -238,8 +239,9 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
   const elapsed = deps.now().getTime() - active.at;
   if (elapsed < (outcome.ticks / 60) * 1000 * 0.8 - 1500) throw new GameError(400, 'That run was faster than a frog can hop. It was not counted.');
 
-  const heartKept = outcome.finished;
-  if (heartKept) await kv.hIncrBy(`d:${key}:hearts`, who.userId, -1);
+  // Every run uses a heart. Bringing the frog home completes the player's day; remaining hearts can still chase a better score.
+  const completed = outcome.finished;
+  if (completed) await kv.hSet(`d:${key}:done`, { [who.userId]: '1' });
 
   // stats
   const first = (await kv.hIncrBy(`d:${key}:seen`, who.userId, 1)) === 1;
@@ -264,7 +266,7 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
     await kv.hSet(`d:${key}:best`, { [who.userId]: JSON.stringify({ name: who.name, score: outcome.score, finished: outcome.finished, run: body.run }) });
     await kv.zAdd(`d:${key}:lb`, who.userId, lbScore(outcome.score, deps.now()));
   }
-  for (const k of ['seen', 'deaths', 'mine', 'best', 'lb', 'active', 'finishes', 'players', 'runs']) await kv.expire(`d:${key}:${k}`, KEEP);
+  for (const k of ['seen', 'deaths', 'mine', 'best', 'lb', 'active', 'finishes', 'players', 'runs', 'done']) await kv.expire(`d:${key}:${k}`, KEEP);
 
   // streak: any run counts as playing the day
   const u = await readUser(kv, who.userId);
@@ -288,7 +290,7 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
     .catch(() => {});
 
   const state = await buildState(deps, key, who);
-  return { ok: true, outcome, best, rank: state.stats.rank, heartKept, state };
+  return { ok: true, outcome, best, rank: state.stats.rank, completed, state };
 }
 
 export async function vote(deps: Deps, key: string, world: unknown): Promise<Partial<Record<WorldId, number>>> {

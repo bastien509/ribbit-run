@@ -393,10 +393,11 @@ function App() {
       <div className="h-full scroll overflow-y-auto">
         <div className="max-w-[460px] mx-auto p-4 flex flex-col gap-3 items-stretch">
           <div className="text-center pt-4">
-            <p className="text-6xl pop-in">{finished ? '🏁' : DEATH_TEXT[death!].icon}</p>
+            <p className="text-6xl pop-in">{finished ? (data.stats.golden ? '💛' : '💚') : DEATH_TEXT[death!].icon}</p>
             <h1 className="title-font text-3xl mt-2" style={{ color: finished ? 'var(--frog-2)' : '#ff7b7b' }}>
-              {finished ? 'Home sweet pond!' : `Your frog ${DEATH_TEXT[death!].verb}!`}
+              {finished ? 'You brought her home!' : `Your frog ${DEATH_TEXT[death!].verb}!`}
             </h1>
+            {finished && <p className="muted text-sm mt-1">Mom was waiting at the Home Pond. Day complete! 🏁</p>}
           </div>
           <div className="glass p-4 text-center">
             <p className="title-font text-5xl" style={{ color: 'var(--gold-2)' }}>
@@ -411,14 +412,14 @@ function App() {
             {view.err && <p className="text-sm mt-2" style={{ color: '#ff9b9b' }}>{view.err}</p>}
             <div className="mt-3">
               <Hearts n={hearts} max={data.me.heartsMax} golden={data.stats.golden} size="text-3xl" />
-              <p className="text-xs muted mt-1">{finished ? `You reached home without falling, so you kept your heart! ${data.stats.golden ? '💛' : '💚'}` : hearts > 0 ? `${hearts} heart${hearts === 1 ? '' : 's'} left today.` : `No hearts left. Your frog rests until midnight UTC (${fmt(resetIn)}).`}</p>
+              <p className="text-xs muted mt-1">{finished ? (hearts > 0 ? `Your best score is on the board. ${hearts} heart${hearts === 1 ? '' : 's'} left if you want to try for more.` : 'Your best score is on the board. See you tomorrow!') : hearts > 0 ? `${hearts} heart${hearts === 1 ? '' : 's'} left today.` : `No hearts left. Your frog rests until midnight UTC (${fmt(resetIn)}).`}</p>
             </div>
           </div>
           {finished && res && <p className="text-center font-black" style={{ color: 'var(--frog-2)' }}>🐸 Your frog counts for the rescue goal!</p>}
           <RescueBar r={data.stats.rescue} />
           {hearts > 0 && data.isToday && (
             <button className="btn btn-frog text-lg" onClick={() => void start()} disabled={busy}>
-              🐸 Hop again {finished ? '' : '(uses a heart)'}
+              {finished ? '⭐ Try for a better score' : '🐸 Hop again'} (uses a heart)
             </button>
           )}
           <div className="flex gap-2">
@@ -475,13 +476,13 @@ function App() {
         <div className="glass p-4 flex flex-col items-center gap-2">
           <Hearts n={me.heartsLeft} max={me.heartsMax} golden={data.stats.golden} size="text-3xl" />
           <p className="text-xs muted text-center">
-            {me.heartsMax} hearts today{me.heartsMax > 3 ? ' (bonus heart!)' : ''}. Falling costs one. Reach the Home Pond without falling and you keep it.
+            {me.heartsMax} hearts today{me.heartsMax > 3 ? ' (bonus heart!)' : ''}: each run uses one. Bring the little frog home to her mom at the Home Pond to complete your day.
           </p>
           {!data.isToday ? (
             <p className="text-sm text-center">This was an earlier day’s course. Today’s course is a new post.</p>
           ) : me.heartsLeft > 0 ? (
             <button className="btn btn-frog text-xl w-full" onClick={() => void start()} disabled={busy}>
-              🐸 Hop in!
+              {me.completed ? '⭐ Try for a better score' : '🐸 Hop in!'}
             </button>
           ) : (
             <p className="font-black text-center">💤 Your frog is resting. Hearts refill in {fmt(resetIn)}</p>
@@ -500,6 +501,7 @@ function App() {
           >
             👻 Race the leader’s ghost: {ghostsOn ? 'On' : 'Off'}
           </button>
+          {me.completed && <p className="chip !text-sm" style={{ borderColor: 'var(--frog)', color: 'var(--frog-2)' }}>✅ Day complete: you brought her home today</p>}
           {me.best > 0 && (
             <p className="text-sm">
               Your best today: <b style={{ color: 'var(--gold-2)' }}>{me.best}</b>

@@ -1,8 +1,8 @@
 # Ribbit Run 🐸 — a daily frog-hopping course for Reddit
 
-Every day a new course is posted, and the whole subreddit plays the **same one**. Your green frog hops through three worlds (four on weekends): a kitchen full of boiling pots, campfire woods, a garden full of holes, a frozen pond with icicles, and a lava swamp with crocodiles. Reach the **Home Pond** without falling.
+A little frog is far from home, and her mom is waiting at the **Home Pond**. Every day a new course is posted, and the whole subreddit plays the **same one**. Your green frog hops through three worlds (four on weekends): a kitchen full of boiling pots, campfire woods, a garden full of holes, a frozen pond with icicles, and a lava swamp with crocodiles. Bring her all the way home: when she reaches the Home Pond, she hops onto the lily pad next to her mom and a heart rises. **Your day is complete.**
 
-**You get 3 💚 a day.** Falling costs one. Reach home without falling and you keep it. Lose all three and your frog rests until tomorrow.
+**You get 3 💚 a day, and every run uses one.** Bringing her home completes your day and puts your score on the board; you can use your remaining hearts to try for a better score. Out of hearts? Your frog rests until tomorrow.
 
 <p align="center">
   <img src="docs/img/feed-post.jpg" width="31%" alt="The Ribbit Run post in the Reddit feed" />

@@ -26,15 +26,16 @@ test('3 hearts a day: each start uses one, the 4th start is refused', async () =
   assert.equal((await buildState(w.deps, KEY, { userId: 't2_alice', name: 'alice' })).me.heartsLeft, 0);
 });
 
-test('reaching home without falling gives the heart back; the server computes the score itself', async () => {
+test('bringing the frog home completes the day and still uses the heart; the server computes the score itself', async () => {
   const w = world();
   const c = await getCourse(w.kv, KEY);
   const run = solve(c)!;
   const s = await startRun(w.deps, KEY);
   w.wait(200);
   const r = await finishRun(w.deps, KEY, { runId: s.runId, run, score: 999999 } as never);
-  assert.ok(r.outcome.finished && r.heartKept);
-  assert.equal(r.state.me.heartsLeft, 3);
+  assert.ok(r.outcome.finished && r.completed);
+  assert.equal(r.state.me.heartsLeft, 2, 'every run uses a heart, even a finished one');
+  assert.equal(r.state.me.completed, true);
   assert.ok(r.outcome.score < 999999 && r.outcome.score > 500);
   assert.equal(r.state.stats.top[0]!.score, r.outcome.score);
 });

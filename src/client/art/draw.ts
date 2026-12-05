@@ -11,7 +11,7 @@ export function makeView(W: number, H: number, dpr = 1): View {
   return { W, H, s, dpr, groundY: Math.round(H * (portrait ? 0.62 : 0.74)), frogSX: Math.round(W * (portrait ? 0.17 : 0.22)) };
 }
 
-export type FrogDraw = { x: number; y: number; vy: number; grounded: boolean; tick: number; dead: null | { kind: HazardKind; t: number }; finished?: boolean; golden?: boolean; outfit?: Outfit };
+export type FrogDraw = { x: number; y: number; vy: number; grounded: boolean; tick: number; dead: null | { kind: HazardKind; t: number }; finished?: boolean; golden?: boolean; outfit?: Outfit; /** seconds since the frog reached the Home Pond */ homeT?: number | undefined };
 export type GhostDraw = FrogDraw & { name: string; color: string };
 export type Scene = {
   course: Course;
@@ -287,7 +287,7 @@ function drawHazard(ctx: CanvasRenderingContext2D, v: View, z: Hazard, sx: numbe
 
 // ---------------------------------------------------------------- frog
 
-export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, f: { vy: number; grounded: boolean; tick: number; dead: FrogDraw['dead'] }, opts: { alpha?: number; outline?: string; body?: string; outfit?: Outfit } = {}) {
+export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, f: { vy: number; grounded: boolean; tick: number; dead: FrogDraw['dead'] }, opts: { alpha?: number; outline?: string; body?: string; outfit?: Outfit; flip?: boolean; scale?: number } = {}) {
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
   const d = f.dead;
@@ -341,7 +341,7 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s:
   }
   ctx.translate(x + dx * s, y + dy * s);
   ctx.rotate(rot);
-  ctx.scale(sxk, sy);
+  ctx.scale(sxk * (opts.flip ? -1 : 1) * (opts.scale ?? 1), sy * (opts.scale ?? 1));
   const W = FROG.w * s, H = FROG.h * s;
   if (opts.outline) {
     ctx.strokeStyle = opts.outline;
@@ -506,6 +506,23 @@ function drawOutfit(ctx: CanvasRenderingContext2D, o: Outfit, W: number, H: numb
   }
 }
 
+/** Where the player's frog lands and where mom waits, in world units past the finish line. */
+const HOME_PAD = 55;
+const MOM_PAD = 105;
+
+function heart(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y + r * 0.9);
+  ctx.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.7, y - r * 1.2, x, y - r * 0.45);
+  ctx.bezierCurveTo(x + r * 0.7, y - r * 1.2, x + r * 1.4, y - r * 0.1, x, y + r * 0.9);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.45, y - r * 0.45, r * 0.18, 0, TAU);
+  ctx.fill();
+}
+
 function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
   const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + (k < 0 ? c * k : (255 - c) * k))));
@@ -562,15 +579,23 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: View, sc: Scene) {
   if (fx < v.W + 200) {
     ctx.fillStyle = '#2f7fb5';
     ctx.fillRect(fx, v.groundY, v.W, v.H - v.groundY);
-    ctx.fillStyle = '#5bbf4e';
-    for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    for (let i = 0; i < 6; i++) ctx.fillRect(fx + (20 + i * 50) * s, v.groundY + (18 + (i % 3) * 14) * s, 26 * s, 2 * s);
+    for (const px of [HOME_PAD, MOM_PAD, MOM_PAD + 70, MOM_PAD + 140]) {
+      ctx.fillStyle = '#4fae43';
       ctx.beginPath();
-      ctx.ellipse(fx + (40 + i * 70) * s, v.groundY + 6 * s, 22 * s, 6 * s, 0, 0, TAU);
+      ctx.ellipse(toX(course.length + px), v.groundY + 4 * s, 26 * s, 7 * s, 0, 0.25, TAU - 0.25);
+      ctx.lineTo(toX(course.length + px), v.groundY + 4 * s);
       ctx.fill();
     }
+    // a pink water lily
+    ctx.fillStyle = '#ff9fc4';
+    ctx.beginPath();
+    ctx.arc(toX(course.length + MOM_PAD + 70), v.groundY - 2 * s, 6 * s, 0, TAU);
+    ctx.fill();
     ctx.font = `${16 * s}px Bungee, system-ui`;
     ctx.fillStyle = '#fff';
-    ctx.fillText('HOME POND 🏁', fx + 10 * s, v.groundY - 40 * s);
+    ctx.fillText('HOME POND 🏁', fx + 10 * s, v.groundY - 70 * s);
   }
 
   // community: where frogs fell today
@@ -635,8 +660,43 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: View, sc: Scene) {
   }
   // player
   const f = sc.frog;
-  if (!f.dead || (f.dead.kind !== 'hole' && f.dead.kind !== 'icehole' && f.dead.kind !== 'geyser')) shadow(ctx, toX(f.x), v.groundY, FROG.w * 1.1 * s, f.y);
-  drawFrog(ctx, toX(f.x), v.groundY - f.y * s, s, f, { ...(f.golden ? { body: '#f2c230' } : {}), outfit: f.outfit ?? 'none' });
+  const look = { ...(f.golden ? { body: '#f2c230' } : {}), outfit: f.outfit ?? 'none' };
+  // mom waits on her lily pad at the Home Pond (bigger, facing the course)
+  const momX = toX(course.length + MOM_PAD);
+  const ht = f.homeT;
+  if (momX < v.W + 60) {
+    const together = ht !== undefined && ht > 0.8;
+    const momHop = together ? Math.abs(Math.sin((ht! - 0.8) * 7)) * 12 : Math.abs(Math.sin(sc.time * 2)) * 2;
+    drawFrog(ctx, momX, v.groundY - momHop * s, s, { vy: 0, grounded: true, tick: 0, dead: null }, { ...(f.golden ? { body: '#f2c230' } : { body: '#3fae4e' }), flip: true, scale: 1.3 });
+  }
+  if (ht !== undefined) {
+    // the reunion: hop onto the pad next to mom, then hop together while a heart rises
+    const k = Math.min(1, ht / 0.8);
+    const ease = 1 - Math.pow(1 - k, 3);
+    const px = f.x + (course.length + HOME_PAD - f.x) * ease;
+    const py = ht < 0.8 ? Math.sin(Math.PI * k) * 40 : Math.abs(Math.sin((ht - 0.8) * 7)) * 12;
+    shadow(ctx, toX(px), v.groundY, FROG.w * 1.1 * s, py);
+    drawFrog(ctx, toX(px), v.groundY - py * s, s, { vy: ht < 0.4 ? 1 : -1, grounded: ht >= 0.8, tick: f.tick, dead: null }, look);
+    if (ht > 1.0) {
+      const hk = Math.min(1, (ht - 1.0) / 1.6);
+      const hx = toX(course.length + (HOME_PAD + MOM_PAD) / 2), hy = v.groundY - (50 + hk * 90) * s;
+      const col = f.golden ? '#ffd84d' : '#5fe06b';
+      const glow = ctx.createRadialGradient(hx, hy, 2, hx, hy, 46 * s);
+      glow.addColorStop(0, f.golden ? 'rgba(255,216,77,0.55)' : 'rgba(95,224,107,0.5)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 1 - hk * 0.5;
+      ctx.fillStyle = glow;
+      ctx.fillRect(hx - 46 * s, hy - 46 * s, 92 * s, 92 * s);
+      heart(ctx, hx, hy, (16 + hk * 10) * s, col);
+      // two small hearts drifting beside it
+      heart(ctx, hx - (18 + hk * 14) * s, hy + 14 * s, 7 * s, col);
+      heart(ctx, hx + (18 + hk * 14) * s, hy + 20 * s, 6 * s, col);
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    if (!f.dead || (f.dead.kind !== 'hole' && f.dead.kind !== 'icehole' && f.dead.kind !== 'geyser')) shadow(ctx, toX(f.x), v.groundY, FROG.w * 1.1 * s, f.y);
+    drawFrog(ctx, toX(f.x), v.groundY - f.y * s, s, f, look);
+  }
 
   // floating text (fly +25 etc.)
   for (const p of sc.pops) {

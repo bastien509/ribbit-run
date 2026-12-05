@@ -76,6 +76,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     let lastCount = 4;
     let ended = false;
     let endAt = 0;
+    let homeAt = 0;
     let world = course.segments[0]!.world;
     let bannerUntil = 0;
     const pops: Scene['pops'] = [];
@@ -170,7 +171,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
         camX: me.f.x,
         tick,
         time: (now - t0) / 1000,
-        frog: { x: me.f.x, y: me.f.y, vy: me.f.vy, grounded: me.f.grounded, tick, dead: deadT(me), golden: live.current.golden, outfit: live.current.outfit },
+        frog: { x: me.f.x, y: me.f.y, vy: me.f.vy, grounded: me.f.grounded, tick, dead: deadT(me), golden: live.current.golden, outfit: live.current.outfit, homeT: homeAt ? (now - homeAt) / 1000 : undefined },
         ghosts: gd,
         deaths: live.current.deaths,
         got: me.f.got,
@@ -183,7 +184,8 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
       const over = me.death || me.finishedAt !== null;
       if (over && !ended) {
         ended = true;
-        endAt = now + (me.death ? 1500 : 1800);
+        if (!me.death) homeAt = now;
+        endAt = now + (me.death ? 1500 : 3400); // time for the reunion with mom
       }
       if (ended && now >= endAt && endAt > 0) {
         endAt = -1;
@@ -193,6 +195,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
           others = ghosts.slice(0, 2).map((g) => ({ ...fresh(), presses: g.run.presses, name: g.name }));
           tick = 0;
           ended = false;
+          homeAt = 0;
           startAt = now + 600;
         } else {
           const o = { x: me.f.x, flies: me.f.flies, finished: me.finishedAt !== null };
@@ -301,7 +304,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
           )}
           {hud.finished && (
             <p className="absolute left-0 right-0 top-[30%] text-center title-font text-3xl pop-in pointer-events-none" style={{ color: 'var(--frog-2)', textShadow: '0 4px 18px rgba(0,0,0,.7)' }}>
-              🏁 HOME!
+              {golden ? '💛' : '💚'} You brought her home!
             </p>
           )}
           <p className="absolute bottom-3 inset-x-0 text-center text-xs font-bold muted pointer-events-none">{hud.meters} m</p>
