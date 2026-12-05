@@ -1,9 +1,10 @@
 // Synthesised sounds (no files): hops, fly gulps, sizzles, splashes and a little home fanfare.
-// Off until the player turns them on; silenced when the page is hidden.
+// Silenced when the page is hidden.
 import { store } from './platform';
 
 let ctx: AudioContext | null = null;
-let on = store.get('sound') === '1';
+// On by default: sounds only play after the player taps to start a run (browsers allow audio after a tap). A mute is remembered.
+let on = store.get('sound') !== '0';
 const audio = (): AudioContext | null => {
   if (!on) return null;
   try {

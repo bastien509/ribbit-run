@@ -181,6 +181,14 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+/* first-run hint */
+.hint-bounce {
+  animation: hintbounce 520ms ease-in-out infinite alternate;
+}
+@keyframes hintbounce {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-8px) scale(1.06); }
+}
 @media (prefers-reduced-motion: reduce) {
   .fade-in,
   .pop-in,
@@ -308,5 +316,5 @@ body {
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heart-pop, .heart-lost, .shake, .ticker-in, .pop-in, .fade-in { animation: none !important; }
+  .heart-pop, .heart-lost, .shake, .ticker-in, .pop-in, .fade-in, .hint-bounce { animation: none !important; }
 }

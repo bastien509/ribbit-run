@@ -4,14 +4,19 @@ A little frog is far from home, and her mom is waiting at the **Home Pond**. Eve
 
 **You get 3 💚 a day, and every run uses one.** Bringing her home completes your day and puts your score on the board; you can use your remaining hearts to try for a better score. Out of hearts? Your frog rests until tomorrow.
 
-[![Watch the Ribbit Run demo on YouTube](https://img.youtube.com/vi/ptr_1aAVFmo/maxresdefault.jpg)](https://www.youtube.com/watch?v=ptr_1aAVFmo)
+[![Ribbit Run: watch the demo on YouTube](docs/img/cover.jpg)](https://www.youtube.com/watch?v=ptr_1aAVFmo)
 
 **▶ [Watch the 60-second demo on YouTube](https://www.youtube.com/watch?v=ptr_1aAVFmo)** · [MP4 copy](docs/video/RibbitRun_demo.mp4) · [captions](docs/video/RibbitRun_demo.en.srt)
 
 <p align="center">
   <img src="docs/img/feed-post.jpg" width="31%" alt="The Ribbit Run post in the Reddit feed" />
-  <img src="docs/img/home.jpg" width="31%" alt="Home screen: today's route, hearts, live stats, death map" />
-  <img src="docs/img/result.jpg" width="31%" alt="Result screen: score checked by the server, rank and hearts" />
+  <img src="docs/img/home.jpg" width="31%" alt="Today tab: the course, hearts and the rescue goal" />
+  <img src="docs/img/ending.jpg" width="31%" alt="The ending: the frog reaches her mom at the Home Pond" />
+</p>
+<p align="center">
+  <img src="docs/img/tab-pond.jpg" width="31%" alt="Pond tab: leaderboard, where frogs fell, yesterday's recap" />
+  <img src="docs/img/tab-me.jpg" width="31%" alt="Me tab: outfits, ghost switch, vote" />
+  <img src="docs/img/result.jpg" width="31%" alt="Result: score checked by the server, day complete" />
 </p>
 
 | | |

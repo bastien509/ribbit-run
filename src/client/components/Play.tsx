@@ -3,6 +3,7 @@ import { DEATH_TEXT, HEARTS, METERS, newFrog, scoreOf, step, WORLDS, type Course
 import type { DeathSpot, Ghost } from '../../shared/api';
 import { drawScene, makeView, type GhostDraw, type Scene } from '../art/draw';
 import { sound } from '../lib/sound';
+import { store } from '../lib/platform';
 
 export type PlayEnd = { presses: Press[]; finished: boolean; death: HazardKind | null; score: number; meters: number; flies: number };
 
@@ -43,7 +44,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     endRef.current = onEnd;
     live.current = { course, ghosts, deaths, golden, outfit };
   });
-  const [hud, setHud] = useState({ score: 0, meters: 0, flies: 0, world: course.segments[0]!.world as WorldId, progress: 0, count: mode === 'play' ? 3 : 0, banner: '' as string, dead: null as null | HazardKind, finished: false });
+  const [hud, setHud] = useState({ score: 0, meters: 0, flies: 0, world: course.segments[0]!.world as WorldId, progress: 0, count: mode === 'play' ? 3 : 0, banner: '' as string, dead: null as null | HazardKind, finished: false, hint: '' as string });
 
   useEffect(() => {
     const cv = canvas.current!, box = wrap.current!;
@@ -67,6 +68,21 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     let me = fresh();
     if (run) me.presses = run.presses;
     const auto = mode === 'play' && autopilot ? { presses: autopilot.presses, pi: 0 } : null;
+    // first run ever: a cue before the first two obstacles ("Tap now!" or "Hold for a big leap!")
+    const tutorial = mode === 'play' && !auto && store.get('tutorial') !== '1';
+    const lessons = tutorial
+      ? course.hazards
+          .filter((z) => z.kind !== 'icicle')
+          .slice(0, 2)
+          .map((z) => ({ z, text: (z.kind === 'hole' || z.kind === 'icehole' || z.kind === 'lava') && z.w > 60 ? 'Hold for a big leap!' : z.h > 36 ? 'Hold for a big leap!' : 'Tap now!' }))
+      : [];
+    const hintNow = () => {
+      while (lessons.length && me.f.x > lessons[0]!.z.x + lessons[0]!.z.w) lessons.shift();
+      const l = lessons[0];
+      if (!l || me.death || me.finishedAt !== null) return '';
+      const d = l.z.x - me.f.x;
+      return d > 30 && d < 175 ? l.text : '';
+    };
     let others = ghosts.slice(0, 2).map((g) => ({ ...fresh(), presses: g.run.presses, name: g.name }));
     let tick = 0;
     let acc = 0;
@@ -199,13 +215,14 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
           startAt = now + 600;
         } else {
           const o = { x: me.f.x, flies: me.f.flies, finished: me.finishedAt !== null };
+          if (tutorial) store.set('tutorial', '1');
           endRef.current?.({ presses: me.presses, finished: o.finished, death: me.death?.kind ?? null, score: scoreOf(o), meters: METERS(me.f.x), flies: me.f.flies });
         }
       }
       if (mode !== 'attract' && now - lastHud > 90) {
         lastHud = now;
         const o = { x: me.f.x, flies: me.f.flies, finished: me.finishedAt !== null };
-        setHud((h) => ({ ...h, score: scoreOf(o), meters: METERS(me.f.x), flies: me.f.flies, world, progress: Math.min(1, me.f.x / course.length), banner: now < bannerUntil ? `${WORLDS[world].icon} ${WORLDS[world].name}` : '', dead: me.death?.kind ?? null, finished: me.finishedAt !== null }));
+        setHud((h) => ({ ...h, score: scoreOf(o), meters: METERS(me.f.x), flies: me.f.flies, world, progress: Math.min(1, me.f.x / course.length), banner: now < bannerUntil ? `${WORLDS[world].icon} ${WORLDS[world].name}` : '', dead: me.death?.kind ?? null, finished: me.finishedAt !== null, hint: hintNow() }));
       }
     };
     raf = requestAnimationFrame(frame);
@@ -292,7 +309,14 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
               <p className="font-extrabold text-lg mt-2 glass px-4 py-2">Tap to hop · Hold to leap higher</p>
             </div>
           )}
-          {hud.banner && !hud.count && (
+          {hud.hint && !hud.count && (
+            <div className="absolute left-0 right-0 top-[34%] flex justify-center pointer-events-none">
+              <p className="title-font text-2xl px-5 py-2 rounded-2xl hint-bounce" style={{ background: 'rgba(10,14,20,.82)', color: 'var(--gold-2)', border: '2px solid var(--gold)' }}>
+                {hud.hint}
+              </p>
+            </div>
+          )}
+          {hud.banner && !hud.count && !hud.hint && (
             <p key={hud.banner} className="absolute left-0 right-0 top-[22%] text-center title-font text-2xl pop-in pointer-events-none" style={{ textShadow: '0 4px 18px rgba(0,0,0,.6)' }}>
               {hud.banner}
             </p>
