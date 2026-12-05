@@ -1,0 +1,12 @@
+node_modules
+.DS_Store
+dist
+.env
+dist-mock
+video/raw
+video/px
+video/stills
+video/out
+video/audio
+video/voice
+video/grab.sh

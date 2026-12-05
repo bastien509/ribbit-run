@@ -1,0 +1,312 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Bungee';
+  src: url('/fonts/Bungee-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --night: #10151d;
+  --night-2: #18202b;
+  --glass: rgba(20, 27, 38, 0.82);
+  --glass-line: rgba(220, 235, 225, 0.14);
+  --snow: #f3f7f2;
+  --ink-soft: #a9b6ad;
+  --gold: #f5c518;
+  --gold-2: #ffdc5a;
+  --cranberry: #d21034;
+  --pine: #2f9e44;
+  --frog: #4cc35a;
+  --frog-2: #7be07f;
+  --ice: #8fd3ff;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--night);
+  color: var(--snow);
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+}
+
+.title-font {
+  font-family: 'Bungee', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 20px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  font-weight: 800;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease, opacity 0.2s;
+  color: var(--snow);
+}
+.btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+.btn:focus-visible,
+.tool:focus-visible {
+  outline: 3px solid var(--ice);
+  outline-offset: 2px;
+}
+.btn-gold {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: #2a1e00;
+  box-shadow: 0 6px 22px rgba(245, 197, 24, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+}
+.btn-frog {
+  background: linear-gradient(180deg, var(--frog-2), var(--frog));
+  color: #0d2a12;
+  box-shadow: 0 6px 22px rgba(76, 195, 90, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+.btn-frog:hover:not([disabled]) {
+  filter: brightness(1.06);
+}
+.btn-red {
+  background: linear-gradient(180deg, #ef3355, var(--cranberry));
+  box-shadow: 0 6px 22px rgba(210, 16, 52, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--glass-line);
+}
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tool {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid var(--glass-line);
+  color: var(--snow);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.tool[aria-pressed='true'] {
+  background: rgba(245, 197, 24, 0.18);
+  border-color: var(--gold);
+  color: var(--gold-2);
+}
+.tool:active {
+  transform: scale(0.94);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-line);
+}
+.muted {
+  color: var(--ink-soft);
+}
+
+.fade-in {
+  animation: fadein 320ms ease-out both;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: popin 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes popin {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.twinkle {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(143, 211, 255, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(143, 211, 255, 0.95));
+  }
+}
+.scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .pop-in,
+  .twinkle {
+    animation: none;
+  }
+}
+
+/* After Dark scene animation */
+.twinkle-star {
+  animation: tw 3s ease-in-out infinite;
+}
+@keyframes tw {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.bulb {
+  animation: bulb 1.8s ease-in-out infinite;
+}
+@keyframes bulb {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.steam {
+  animation: steam 3.5s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes steam {
+  0% {
+    transform: translateY(10px) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-40px) scale(1.4);
+    opacity: 0;
+  }
+}
+.spot {
+  animation: spot 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes spot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.6;
+  }
+}
+.flake-fall {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  to {
+    transform: translate(20px, 110vh);
+  }
+}
+.spotlight {
+  background: radial-gradient(circle at 50% 38%, rgba(255, 223, 107, 0.28), rgba(5, 10, 25, 0.95) 55%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle-star,
+  .bulb,
+  .steam,
+  .spot,
+  .flake-fall {
+    animation: none;
+  }
+}
+
+.heart-pop {
+  animation: heartpop 600ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes heartpop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.heart-lost {
+  animation: heartlost 900ms ease-in both;
+}
+@keyframes heartlost {
+  0% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.35) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0); filter: grayscale(1) brightness(0.45); }
+}
+.shake {
+  animation: shake 420ms ease-in-out both;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+.ticker-in {
+  animation: tickin 380ms ease-out both;
+}
+@keyframes tickin {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop, .heart-lost, .shake, .ticker-in, .pop-in, .fade-in { animation: none !important; }
+}
