@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ribbit Run demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: Bungee; src: url('Bungee-Regular.ttf'); }
+:root { --frog:#4cc35a; --frog2:#7be07f; --gold:#f5c518; --gold2:#ffdc5a; --red:#d21034; --snow:#f3f7f2; --muted:#a9b6ad; --ink:#0c1016; --line:rgba(220,235,225,.14); }
+* { box-sizing:border-box; margin:0; }
+html,body { width:1920px; height:1080px; overflow:hidden; background:var(--ink); font-family:Manrope,sans-serif; color:var(--snow); }
+#stage { position:relative; width:1920px; height:1080px; overflow:hidden; background: radial-gradient(1000px 700px at 80% -10%, rgba(76,195,90,.14), transparent 60%), radial-gradient(900px 600px at -10% 110%, rgba(245,197,24,.08), transparent 60%), linear-gradient(180deg,#121a22,#0a0e14); }
+.scene { position:absolute; inset:0; opacity:0; will-change:opacity, transform; }
+.abs { position:absolute; }
+.bungee { font-family:Bungee, sans-serif; }
+.kicker { font-weight:800; font-size:24px; letter-spacing:.16em; text-transform:uppercase; color:var(--frog2); }
+.title { font-family:Bungee; font-size:78px; line-height:1.05; }
+.title em { font-style:normal; color:var(--frog2); }
+.sub { font-weight:700; font-size:32px; color:var(--muted); line-height:1.35; }
+.screen { position:absolute; border-radius:28px; overflow:hidden; background:#000; box-shadow:0 40px 90px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.08); }
+.screen video, .screen img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.phone { position:absolute; width:420px; height:892px; padding:14px; border-radius:62px; background:#08090c; box-shadow:0 44px 90px rgba(0,0,0,.6), 0 0 0 2px #283040; }
+.phone .scr { position:relative; width:100%; height:100%; border-radius:48px; overflow:hidden; background:#10151d; }
+.phone video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 0; }
+.tag { position:absolute; padding:6px 12px; border-radius:10px; background:rgba(10,14,20,.8); border:1px solid var(--line); color:#fff; font-weight:700; font-size:16px; z-index:6; white-space:nowrap; }
+.callout { position:absolute; display:flex; align-items:center; gap:18px; padding:16px 24px; border-radius:22px; background:rgba(20,27,38,.92); border:2px solid var(--line); box-shadow:0 18px 40px rgba(0,0,0,.35); font-weight:800; font-size:32px; white-space:nowrap; }
+.callout.green { border-color:var(--frog); } .callout.gold { border-color:var(--gold); }
+.callout .ic { font-size:38px; }
+.callout small { display:block; font-size:21px; color:var(--muted); font-weight:700; margin-top:2px; }
+.chip { display:inline-flex; align-items:center; gap:10px; padding:10px 20px; border-radius:999px; background:rgba(255,255,255,.07); border:2px solid var(--line); font-weight:800; font-size:26px; white-space:nowrap; }
+.bar { height:26px; border-radius:14px; background:rgba(255,255,255,.1); overflow:hidden; }
+.bar i { display:block; height:100%; width:0; border-radius:14px; background:linear-gradient(90deg,var(--frog),var(--frog2)); }
+#cap { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); max-width:1500px; text-align:center; font-weight:700; font-size:32px; line-height:1.3; color:#fff; background:rgba(10,14,20,.86); border:1px solid var(--line); padding:12px 26px; border-radius:16px; opacity:0; z-index:20; }
+#chapters { position:absolute; left:120px; right:120px; bottom:22px; display:flex; gap:14px; opacity:0; z-index:20; }
+#chapters .ch { flex:1; } #chapters .tr { height:6px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; } #chapters .tr i { display:block; height:100%; width:0; background:var(--frog); }
+#chapters .nm { margin-top:6px; font-weight:800; font-size:15px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+#fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:30; }
+#rain i { position:absolute; width:2px; height:28px; background:linear-gradient(180deg, rgba(180,200,230,0), rgba(180,200,230,.45)); }
+.heart { display:inline-block; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- S1 the lost little frog -->
+<div class="scene" id="s1">
+  <div class="screen" id="s1s" style="left:0; top:0; width:1920px; height:1080px; border-radius:0;">
+    <video id="v1" src="px/allmaps.mp4" muted preload="auto" style="transform-origin:22% 71%; filter:saturate(.55) brightness(.75) hue-rotate(8deg);"></video>
+  </div>
+  <div class="abs" style="inset:0; background:radial-gradient(700px 520px at 30% 66%, rgba(0,0,0,0), rgba(5,8,14,.82));"></div>
+  <div id="rain" class="abs" style="inset:0;"></div>
+  <div class="abs" style="left:1040px; top:300px; width:760px;">
+    <div class="sub" id="s1a" style="font-size:44px; color:#e8efe9; line-height:1.3;">One evening, a tiny frog was <b style="color:var(--frog2)">alone</b> in the corner of my house…</div>
+    <div class="sub" id="s1b" style="font-size:44px; color:#e8efe9; margin-top:34px;">She was lost. And somewhere, <b style="color:var(--gold2)">her mom was waiting.</b></div>
+  </div>
+</div>
+
+<!-- S2 the idea -->
+<div class="scene" id="s2">
+  <div class="phone" id="s2p" style="left:1290px; top:94px;"><div class="scr"><video id="v2" src="px/feed.mp4" muted preload="auto" style="object-position:50% 30%;"></video></div></div>
+  <div class="abs" style="left:150px; top:200px; width:1060px;">
+    <div class="kicker" id="s2k">A daily game on Reddit</div>
+    <div class="bungee" id="s2logo" style="font-size:150px; line-height:1; margin-top:14px; color:var(--frog2);">RIBBIT RUN</div>
+    <div class="sub" id="s2s" style="margin-top:26px; font-size:40px; color:var(--snow);">Every day, one little frog tries to get home.</div>
+    <div id="s2chips" style="margin-top:34px; display:flex; flex-wrap:wrap; gap:14px;">
+      <span class="chip">📅 New course every day</span><span class="chip">👥 Same path for the whole subreddit</span><span class="chip">🏠 Mom waits at the Home Pond</span>
+    </div>
+  </div>
+</div>
+
+<!-- S3 how to play -->
+<div class="scene" id="s3">
+  <div class="screen" id="s3s" style="left:100px; top:110px; width:1100px; height:784px;"><video id="v3" src="px/allmaps.mp4" muted preload="auto"></video>
+    <div class="tag" id="s3tag" style="left:16px; bottom:16px;">real gameplay</div></div>
+  <div class="abs" style="left:1260px; top:140px;">
+    <div class="kicker" id="s3k">How to play</div>
+    <div class="title" id="s3t" style="margin-top:10px; font-size:64px;">Get her<br><em>home.</em></div>
+  </div>
+  <div class="callout green" id="c31" style="left:1260px; top:380px;"><span class="ic">👆</span><div>Tap to hop<small>hold to leap higher</small></div></div>
+  <div class="abs" id="c32" style="left:1260px; top:530px; width:600px;">
+    <div class="sub" style="font-size:26px; margin-bottom:12px;">Five worlds stand in her way:</div>
+    <div style="display:flex; flex-wrap:wrap; gap:12px;"><span class="chip">🍲 boiling pots</span><span class="chip">🔥 fire</span><span class="chip">⚫ holes</span><span class="chip">🧊 ice</span><span class="chip">🌋 lava</span></div>
+  </div>
+</div>
+
+<!-- S4 three hearts -->
+<div class="scene" id="s4">
+  <div class="screen" id="s4s" style="left:100px; top:110px; width:1100px; height:784px;"><video id="v4" src="px/allmaps.mp4" muted preload="auto"></video></div>
+  <div class="abs" style="left:1260px; top:250px; width:600px;">
+    <div class="kicker" id="s4k">Every day</div>
+    <div class="title" id="s4t" style="margin-top:10px; font-size:72px;">3 hearts.</div>
+    <div id="s4h" style="font-size:96px; margin-top:26px; letter-spacing:10px;"><span class="heart" id="h1">💚</span><span class="heart" id="h2">💚</span><span class="heart" id="h3">💚</span></div>
+    <div class="sub" id="s4s2" style="margin-top:24px;">Every fall breaks one.</div>
+  </div>
+</div>
+
+<!-- S5 rescue goal + worlds -->
+<div class="scene" id="s5">
+  <div class="screen" id="s5s" style="left:100px; top:110px; width:1100px; height:784px;">
+    <video id="v5a" src="px/allmaps.mp4" muted preload="auto"></video>
+    <video id="v5b" src="px/home.mp4" muted preload="auto" style="opacity:0;"></video>
+    <video id="v5c" src="px/golden.mp4" muted preload="auto" style="opacity:0;"></video>
+    <div class="tag" id="s5tag" style="left:16px; bottom:16px;">test server · simulated players</div>
+  </div>
+  <div class="abs" style="left:1260px; top:130px; width:600px;">
+    <div class="kicker" id="s5k">She is never alone</div>
+    <div class="title" id="s5t" style="margin-top:10px; font-size:58px;">One goal for the <em>whole subreddit.</em></div>
+  </div>
+  <div class="abs" id="s5bar" style="left:1260px; top:470px; width:580px; padding:24px 26px; border-radius:24px; background:rgba(20,27,38,.92); border:2px solid var(--line);">
+    <div style="display:flex; justify-content:space-between; font-weight:800; font-size:22px; letter-spacing:.1em; color:var(--muted);"><span>🐸 RESCUE GOAL</span><span id="s5n" style="color:var(--frog2); font-size:30px;">0 / 50</span></div>
+    <div class="bar" style="margin-top:14px;"><i id="s5fill"></i></div>
+    <div class="sub" style="font-size:22px; margin-top:12px;">Every frog that reaches home counts.</div>
+  </div>
+  <div class="callout gold" id="c51" style="left:1260px; top:700px;"><span class="ic">💛</span><div>Reach it together<small>golden frogs + a bonus heart tomorrow</small></div></div>
+</div>
+
+<!-- S6 community -->
+<div class="scene" id="s6">
+  <div class="phone" id="s6p" style="left:250px; top:94px;"><div class="scr"><video id="v6" src="px/community.mp4" muted preload="auto"></video>
+    <div class="tag" style="left:14px; bottom:16px;">test server · simulated players</div></div></div>
+  <div class="abs" style="left:800px; top:140px; width:1000px;">
+    <div class="kicker" id="s6k">Played together</div>
+    <div class="title" id="s6t" style="margin-top:10px; font-size:66px;">The community <em>is</em> the game.</div>
+  </div>
+  <div class="callout" id="c61" style="left:800px; top:400px;"><span class="ic">☠️</span><div>Red marks show where others fell<small>live, on the course and on a map</small></div></div>
+  <div class="callout gold" id="c62" style="left:800px; top:550px;"><span class="ic">📰</span><div>A pinned recap every morning<small>👑 Frog of the Day gets a flair</small></div></div>
+  <div class="callout green" id="c63" style="left:800px; top:700px;"><span class="ic">🗳️</span><div>Vote tomorrow's world<small>the winner joins the next course</small></div></div>
+</div>
+
+<!-- S7 outfits -->
+<div class="scene" id="s7">
+  <div class="screen" id="s7s" style="left:100px; top:110px; width:1100px; height:784px;"><video id="v7" src="px/golden.mp4" muted preload="auto"></video></div>
+  <div class="abs" style="left:1260px; top:200px; width:600px;">
+    <div class="kicker" id="s7k">Come back every day</div>
+    <div class="title" id="s7t" style="margin-top:10px; font-size:62px;">Dress her <em>up.</em></div>
+    <div id="s7o" style="display:flex; gap:22px; margin-top:40px; font-size:86px;"><span>🧣</span><span>👒</span><span>🕶️</span><span>👑</span></div>
+    <div class="sub" id="s7s2" style="margin-top:16px; font-size:26px;">2 · 5 · 10 · 20 days in a row</div>
+  </div>
+</div>
+
+<!-- S8 home to mom -->
+<div class="scene" id="s8">
+  <div class="screen" id="s8s" style="left:0; top:0; width:1920px; height:1080px; border-radius:0;"><video id="v8" src="px/home.mp4" muted preload="auto" style="transform-origin:42% 62%;"></video></div>
+  <div class="abs" style="inset:0; background:radial-gradient(900px 600px at 45% 62%, rgba(0,0,0,0), rgba(5,8,14,.55));"></div>
+</div>
+
+<!-- S9 close -->
+<div class="scene" id="s9">
+  <div class="abs" style="left:0; right:0; top:330px; text-align:center;">
+    <div class="bungee" id="s9logo" style="font-size:150px; color:var(--frog2); line-height:1;">RIBBIT RUN</div>
+    <div class="sub" id="s9s" style="margin-top:30px; font-size:48px; color:var(--snow);">Will you bring her home today? 💚</div>
+    <div class="sub" id="s9u" style="margin-top:26px; font-size:28px;">Play it on Reddit · r/ribbit_run_dev</div>
+  </div>
+</div>
+
+<div id="cap"></div>
+<div id="chapters">
+  <div class="ch"><div class="tr"><i id="cb0"></i></div><div class="nm">Her story</div></div>
+  <div class="ch"><div class="tr"><i id="cb1"></i></div><div class="nm">The game</div></div>
+  <div class="ch"><div class="tr"><i id="cb2"></i></div><div class="nm">Together</div></div>
+  <div class="ch"><div class="tr"><i id="cb3"></i></div><div class="nm">Home</div></div>
+</div>
+<div id="fade"></div>
+</div>
+<script src="timeline.js"></script>
+</body>
+</html>

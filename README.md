@@ -4,6 +4,8 @@ A little frog is far from home, and her mom is waiting at the **Home Pond**. Eve
 
 **You get 3 💚 a day, and every run uses one.** Bringing her home completes your day and puts your score on the board; you can use your remaining hearts to try for a better score. Out of hearts? Your frog rests until tomorrow.
 
+**▶ [Watch the 60-second demo video](docs/video/RibbitRun_demo.mp4)** (captions: [RibbitRun_demo.en.srt](docs/video/RibbitRun_demo.en.srt))
+
 <p align="center">
   <img src="docs/img/feed-post.jpg" width="31%" alt="The Ribbit Run post in the Reddit feed" />
   <img src="docs/img/home.jpg" width="31%" alt="Home screen: today's route, hearts, live stats, death map" />
