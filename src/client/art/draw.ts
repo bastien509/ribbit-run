@@ -567,10 +567,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: View, sc: Scene) {
   for (const g of sc.ghosts) {
     if (g.dead && g.dead.t > 1.4) continue;
     const gx = toX(g.x), gy = v.groundY - g.y * s;
-    if (!g.dead) shadow(ctx, gx, v.groundY, FROG.w * s, g.y);
-    drawFrog(ctx, gx, gy, s, g, { alpha: 0.38, body: g.color });
-    ctx.font = `bold ${10 * s}px system-ui`;
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    drawFrog(ctx, gx, gy, s, g, { alpha: 0.2, body: g.color });
+    ctx.font = `bold ${8 * s}px system-ui`;
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
     const tw = ctx.measureText(g.name).width;
     ctx.fillText(g.name, gx - tw / 2, gy - 34 * s);
   }

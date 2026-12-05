@@ -34,7 +34,7 @@ Every day a new course is posted, and the whole subreddit plays the **same one**
 ## Played together
 
 - **Same course for everyone**, posted automatically every day.
-- **Ghost frogs:** today's leader hops next to you as a ghost, and so does your own best run.
+- **Race the leader (optional):** switch on ghost frogs to see today's leader and your own best run hop beside you. Off by default, so the course stays clear.
 - **Where frogs fell:** every fall is counted. Red markers in the game show where the community fell today (for example "🍲 23"), and a map on the home screen shows the deadliest spots.
 - **Live feed:** "u/someone was boiled in a pot at 212 m" appears as it happens, and the leaderboard updates live.
 - **Community vote:** vote for tomorrow's third world. The winner joins tomorrow's course for everyone.

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { DEATH_TEXT, HEARTS, solve, WORLDS, type Course, type Run, type WorldId } from '../shared/engine';
 import type { FinishResponse, LiveMessage, StateResponse } from '../shared/api';
 import { api } from './lib/api';
-import { askLogin, live, toast } from './lib/platform';
+import { askLogin, live, store, toast } from './lib/platform';
 import { sound } from './lib/sound';
 import { Toasts } from './components/Toasts';
 import { Play, type PlayEnd } from './components/Play';
@@ -144,6 +144,8 @@ function App() {
   const [feed, setFeed] = useState<{ id: number; text: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [soundOn, setSoundOn] = useState(sound.enabled);
+  // ghost frogs are off by default: they share your frog's spot and can distract
+  const [ghostsOn, setGhostsOn] = useState(() => store.get('ghosts') === '1');
 
   const load = useCallback(async () => {
     try {
@@ -264,7 +266,7 @@ function App() {
   if (view.kind === 'play')
     return (
       <div className="h-full relative overflow-hidden" style={{ background: '#111' }}>
-        <Play course={data.course} ghosts={ghosts} deaths={data.stats.deaths} mode="play" hearts={view.hearts} autopilot={autopilot} onEnd={(e) => void ended(view.runId, e)} />
+        <Play course={data.course} ghosts={ghostsOn ? ghosts : []} deaths={data.stats.deaths} mode="play" hearts={view.hearts} autopilot={autopilot} onEnd={(e) => void ended(view.runId, e)} />
         <Toasts />
       </div>
     );
@@ -383,6 +385,19 @@ function App() {
             <p className="font-black text-center">💤 Your frog is resting. Hearts refill in {fmt(resetIn)}</p>
           )}
           <p className="text-xs font-bold muted">👆 Tap = hop · Hold = big leap · ⌨️ Space works too</p>
+          <button
+            className="chip !text-xs"
+            aria-pressed={ghostsOn}
+            onClick={() => {
+              const on = !ghostsOn;
+              setGhostsOn(on);
+              store.set('ghosts', on ? '1' : '0');
+              toast(on ? 'Ghosts on: race the leader and your best run.' : 'Ghosts off: just you and the course.');
+            }}
+            style={ghostsOn ? { borderColor: 'var(--frog)', color: 'var(--frog-2)' } : undefined}
+          >
+            👻 Race the leader’s ghost: {ghostsOn ? 'On' : 'Off'}
+          </button>
           {me.best > 0 && (
             <p className="text-sm">
               Your best today: <b style={{ color: 'var(--gold-2)' }}>{me.best}</b>
