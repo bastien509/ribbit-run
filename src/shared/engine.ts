@@ -479,3 +479,31 @@ export function badgeFor(streak: number): string | null {
   for (const x of BADGES) if (streak >= x.days) b = `${x.icon} ${x.name}`;
   return b;
 }
+
+// ---------------------------------------------------------------- community rescue goal
+
+/** When the subreddit reaches the rescue goal, everyone gets this many extra hearts the next day (and golden frogs). */
+export const BONUS_HEARTS = 1;
+/** The day's goal: a bit more than yesterday's frogs saved, so it is always a stretch but reachable. */
+export function rescueGoal(yesterdaySaved: number): number {
+  return Math.max(8, Math.min(500, Math.round(yesterdaySaved * 1.1 + 2)));
+}
+
+// ---------------------------------------------------------------- outfits
+
+export type Outfit = 'none' | 'scarf' | 'hat' | 'glasses' | 'crown';
+export const OUTFITS: { days: number; outfit: Outfit; icon: string; name: string }[] = [
+  { days: 2, outfit: 'scarf', icon: '🧣', name: 'Red scarf' },
+  { days: 5, outfit: 'hat', icon: '👒', name: 'Sun hat' },
+  { days: 10, outfit: 'glasses', icon: '🕶️', name: 'Cool shades' },
+  { days: 20, outfit: 'crown', icon: '👑', name: 'Frog crown' },
+];
+/** Your frog wears the best outfit your streak has earned. */
+export function outfitFor(streak: number): Outfit {
+  let o: Outfit = 'none';
+  for (const x of OUTFITS) if (streak >= x.days) o = x.outfit;
+  return o;
+}
+export function nextOutfit(streak: number): (typeof OUTFITS)[number] | null {
+  return OUTFITS.find((x) => streak < x.days) ?? null;
+}

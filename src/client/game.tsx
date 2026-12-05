@@ -1,8 +1,8 @@
 import './index.css';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DEATH_TEXT, HEARTS, solve, WORLDS, type Course, type Run, type WorldId } from '../shared/engine';
-import type { FinishResponse, LiveMessage, StateResponse } from '../shared/api';
+import { DEATH_TEXT, nextOutfit, OUTFITS, outfitFor, solve, WORLDS, type Course, type Outfit, type Run, type WorldId } from '../shared/engine';
+import type { FinishResponse, LiveMessage, Rescue, StateResponse } from '../shared/api';
 import { api } from './lib/api';
 import { askLogin, live, store, toast } from './lib/platform';
 import { sound } from './lib/sound';
@@ -27,15 +27,90 @@ function useCountdown(seconds: number) {
   return left;
 }
 
-function Hearts({ n, size = 'text-2xl' }: { n: number; size?: string }) {
+function Hearts({ n, max, golden = false, size = 'text-2xl' }: { n: number; max: number; golden?: boolean; size?: string }) {
   return (
-    <span className={`inline-flex gap-1 ${size}`} aria-label={`${n} of ${HEARTS} hearts left`}>
-      {Array.from({ length: HEARTS }, (_, i) => (
-        <span key={i} style={{ filter: i < n ? 'drop-shadow(0 2px 6px rgba(76,195,90,.5))' : 'grayscale(1) brightness(.4)' }}>
-          💚
+    <span className={`inline-flex gap-1 ${size}`} aria-label={`${n} of ${max} hearts left`}>
+      {Array.from({ length: max }, (_, i) => (
+        <span key={i} style={{ filter: i < n ? `drop-shadow(0 2px 6px ${golden ? 'rgba(245,197,24,.6)' : 'rgba(76,195,90,.5)'})` : 'grayscale(1) brightness(.4)' }}>
+          {golden ? '💛' : '💚'}
         </span>
       ))}
     </span>
+  );
+}
+
+/** The community goal: every frog that reaches home counts for the whole subreddit. */
+function RescueBar({ r, compact = false }: { r: Rescue; compact?: boolean }) {
+  const pct = Math.min(100, (r.saved / Math.max(1, r.goal)) * 100);
+  return (
+    <div className={compact ? '' : 'glass p-3'} style={r.reached && !compact ? { borderColor: 'var(--gold)' } : undefined}>
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-extrabold tracking-widest muted">🐸 SUBREDDIT RESCUE GOAL</p>
+        <p className="text-sm font-black" style={{ color: r.reached ? 'var(--gold-2)' : 'var(--frog-2)' }}>
+          {r.saved} / {r.goal}
+        </p>
+      </div>
+      <div className="h-3 rounded-full overflow-hidden mt-1.5" style={{ background: 'rgba(255,255,255,.1)' }}>
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: r.reached ? 'linear-gradient(90deg,#f5c518,#ffdc5a)' : 'linear-gradient(90deg,var(--frog),var(--frog-2))' }} />
+      </div>
+      <p className="text-xs muted mt-1.5">
+        {r.reached ? '🎉 Goal reached! Everyone gets golden frogs and a bonus heart tomorrow.' : `Every frog that reaches home counts. ${r.goal - r.saved} more and everyone gets golden frogs + a bonus heart tomorrow.`}
+      </p>
+    </div>
+  );
+}
+
+function Outfits({ streak, loggedIn }: { streak: number; loggedIn: boolean }) {
+  if (!loggedIn) return null;
+  const next = nextOutfit(streak);
+  const wearing = OUTFITS.filter((o) => streak >= o.days).pop();
+  return (
+    <div className="glass p-3">
+      <p className="text-[11px] font-extrabold tracking-widest muted mb-2">🎩 FROG OUTFITS · PLAY DAYS IN A ROW TO EARN THEM</p>
+      <div className="grid grid-cols-4 gap-2">
+        {OUTFITS.map((o) => {
+          const got = streak >= o.days;
+          return (
+            <div key={o.outfit} className="rounded-xl py-2 flex flex-col items-center" style={{ background: got ? 'rgba(76,195,90,.14)' : 'rgba(255,255,255,.04)', border: `1.5px solid ${wearing?.outfit === o.outfit ? 'var(--frog)' : 'transparent'}` }}>
+              <span className="text-2xl" style={{ filter: got ? 'none' : 'grayscale(1) opacity(.35)' }}>
+                {o.icon}
+              </span>
+              <span className="text-[10px] font-bold text-center leading-tight mt-0.5">{o.name}</span>
+              <span className="text-[10px] muted">{got ? (wearing?.outfit === o.outfit ? 'wearing' : 'earned') : `${o.days} days`}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs muted mt-2">{streak > 0 ? `🔥 ${streak}-day streak. ` : ''}{next ? `Next: ${next.icon} ${next.name} at ${next.days} days in a row.` : 'You earned every outfit. Long live the Frog King! 👑'}</p>
+    </div>
+  );
+}
+
+function YesterdayCard({ data }: { data: StateResponse }) {
+  const y = data.stats.yesterday;
+  if (!y) return null;
+  return (
+    <div className="glass p-3">
+      <p className="text-[11px] font-extrabold tracking-widest muted mb-1">📰 YESTERDAY IN THE POND · DAY {y.num}</p>
+      {y.winner && (
+        <p className="text-sm">
+          🏆 <b>Frog of the Day:</b> u/{y.winner.name} · {y.winner.score}
+        </p>
+      )}
+      {y.deadliest && (
+        <p className="text-sm">
+          ☠️ <b>Deadliest spot:</b> {DEATH_TEXT[y.deadliest.kind].icon} {y.deadliest.n} {DEATH_TEXT[y.deadliest.kind].verb} in {WORLDS[y.deadliest.world].name}
+        </p>
+      )}
+      <p className="text-sm">
+        🐸 <b>Rescue:</b> {y.saved}/{y.goal} {y.rescued ? '✅ reached!' : 'not reached'}
+      </p>
+      {y.voted && (
+        <p className="text-sm">
+          🗳️ <b>Vote picked:</b> {WORLDS[y.voted].icon} {WORLDS[y.voted].name}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -176,6 +251,14 @@ function App() {
         setData((d) => (d ? { ...d, stats: { ...d.stats, votes: m.votes } } : d));
         return;
       }
+      if (m.type === 'rescue') {
+        sound.home();
+        toast(`🎉 u/${m.name} saved frog #${m.goal}! Rescue goal reached: golden frogs for everyone tomorrow!`);
+        setFeed((f) => [{ id: ++n, text: `🎉 Rescue goal reached thanks to u/${m.name}!` }, ...f].slice(0, 4));
+        setData((d) => (d ? { ...d, stats: { ...d.stats, rescue: { ...d.stats.rescue, saved: Math.max(d.stats.rescue.saved, m.goal), reached: true } } } : d));
+        return;
+      }
+      setData((d) => (d ? { ...d, stats: { ...d.stats, rescue: { ...d.stats.rescue, saved: Math.max(d.stats.rescue.saved, m.saved), reached: m.saved >= d.stats.rescue.goal } } } : d));
       const text = m.finished ? `🏁 u/${m.name} made it home · ${m.score}` : `${DEATH_TEXT[m.death!.kind].icon} u/${m.name} ${DEATH_TEXT[m.death!.kind].verb} at ${m.meters} m`;
       setFeed((f) => [{ id: ++n, text }, ...f].slice(0, 4));
       if (m.death) {
@@ -204,6 +287,13 @@ function App() {
     return data && local && new URLSearchParams(location.search).has('autoplay') ? (solve(data.course) ?? undefined) : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.course.key]);
+  // local testing / recording only: &outfit=crown and &golden preview rewards on localhost
+  const preview = useMemo(() => {
+    const q = new URLSearchParams(location.search);
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const o = q.get('outfit');
+    return { outfit: local && o && OUTFITS.some((x) => x.outfit === o) ? (o as Outfit) : null, golden: local && q.has('golden') };
+  }, []);
   const ghosts = useMemo(() => {
     if (!data) return [];
     const g = [];
@@ -266,7 +356,7 @@ function App() {
   if (view.kind === 'play')
     return (
       <div className="h-full relative overflow-hidden" style={{ background: '#111' }}>
-        <Play course={data.course} ghosts={ghostsOn ? ghosts : []} deaths={data.stats.deaths} mode="play" hearts={view.hearts} autopilot={autopilot} onEnd={(e) => void ended(view.runId, e)} />
+        <Play course={data.course} ghosts={ghostsOn ? ghosts : []} deaths={data.stats.deaths} mode="play" hearts={view.hearts} heartsMax={data.me.heartsMax} golden={data.stats.golden || preview.golden} outfit={preview.outfit ?? outfitFor(data.me.streak)} autopilot={autopilot} onEnd={(e) => void ended(view.runId, e)} />
         <Toasts />
       </div>
     );
@@ -320,10 +410,12 @@ function App() {
             {!res && !view.err && <p className="text-xs muted mt-2">The server is replaying your run to check it…</p>}
             {view.err && <p className="text-sm mt-2" style={{ color: '#ff9b9b' }}>{view.err}</p>}
             <div className="mt-3">
-              <Hearts n={hearts} size="text-3xl" />
-              <p className="text-xs muted mt-1">{finished ? 'You reached home without falling, so you kept your heart! 💚' : hearts > 0 ? `${hearts} heart${hearts === 1 ? '' : 's'} left today.` : `No hearts left. Your frog rests until midnight UTC (${fmt(resetIn)}).`}</p>
+              <Hearts n={hearts} max={data.me.heartsMax} golden={data.stats.golden} size="text-3xl" />
+              <p className="text-xs muted mt-1">{finished ? `You reached home without falling, so you kept your heart! ${data.stats.golden ? '💛' : '💚'}` : hearts > 0 ? `${hearts} heart${hearts === 1 ? '' : 's'} left today.` : `No hearts left. Your frog rests until midnight UTC (${fmt(resetIn)}).`}</p>
             </div>
           </div>
+          {finished && res && <p className="text-center font-black" style={{ color: 'var(--frog-2)' }}>🐸 Your frog counts for the rescue goal!</p>}
+          <RescueBar r={data.stats.rescue} />
           {hearts > 0 && data.isToday && (
             <button className="btn btn-frog text-lg" onClick={() => void start()} disabled={busy}>
               🐸 Hop again {finished ? '' : '(uses a heart)'}
@@ -369,12 +461,22 @@ function App() {
           {!data.stats.ghost && <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none"><span className="chip">Today’s course · be the first to set a score</span></div>}
         </div>
 
+        {data.stats.golden && (
+          <div className="glass p-3 text-center pop-in" style={{ borderColor: 'var(--gold)' }}>
+            <p className="font-black" style={{ color: 'var(--gold-2)' }}>
+              🎉 Yesterday the subreddit reached its rescue goal!
+            </p>
+            <p className="text-xs muted">Golden frogs and a bonus heart for everyone today 💛</p>
+          </div>
+        )}
         <Route course={data.course} />
         {data.course.vote && <p className="text-xs text-center muted -mt-1">🗳️ {WORLDS[data.course.vote].name} was picked by yesterday’s vote.</p>}
 
         <div className="glass p-4 flex flex-col items-center gap-2">
-          <Hearts n={me.heartsLeft} size="text-3xl" />
-          <p className="text-xs muted text-center">3 hearts a day. Falling costs one. Reach the Home Pond without falling and you keep it.</p>
+          <Hearts n={me.heartsLeft} max={me.heartsMax} golden={data.stats.golden} size="text-3xl" />
+          <p className="text-xs muted text-center">
+            {me.heartsMax} hearts today{me.heartsMax > 3 ? ' (bonus heart!)' : ''}. Falling costs one. Reach the Home Pond without falling and you keep it.
+          </p>
           {!data.isToday ? (
             <p className="text-sm text-center">This was an earlier day’s course. Today’s course is a new post.</p>
           ) : me.heartsLeft > 0 ? (
@@ -439,6 +541,9 @@ function App() {
             ▶ Watch u/{top.name}’s run ({top.score})
           </button>
         )}
+        <RescueBar r={data.stats.rescue} />
+        <Outfits streak={me.streak} loggedIn={me.loggedIn} />
+        <YesterdayCard data={data} />
         <DeathMap data={data} />
         <Board data={data} />
         <Vote data={data} setData={setData} />

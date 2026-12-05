@@ -1,5 +1,5 @@
-import { badgeFor, DEATH_TEXT, generateCourse, HEARTS, replay, validRun, voteOptions, WORLD_IDS, WORLDS, type Course, type HazardKind, type Run, type WorldId } from '../../shared/engine';
-import type { DeathSpot, FinishResponse, Ghost, LeaderRow, Me, RunSummary, StartResponse, StateResponse, Stats } from '../../shared/api';
+import { badgeFor, BONUS_HEARTS, DEATH_TEXT, generateCourse, HEARTS, replay, rescueGoal, validRun, voteOptions, WORLD_IDS, WORLDS, worldAt, type Course, type HazardKind, type Run, type WorldId } from '../../shared/engine';
+import type { DeathSpot, FinishResponse, Ghost, LeaderRow, Me, Rescue, RunSummary, StartResponse, StateResponse, Stats, Yesterday } from '../../shared/api';
 import type { Kv } from './store';
 
 export type Ident = { userId: string; name: string };
@@ -59,6 +59,66 @@ export async function getCourse(kv: Kv, key: string): Promise<Course> {
   return c;
 }
 
+/** The day's rescue goal, fixed the first time anyone asks (based on yesterday's frogs saved). */
+export async function goalFor(kv: Kv, key: string): Promise<number> {
+  const raw = await kv.get(`d:${key}:goal`);
+  if (raw) return Number(raw);
+  const goal = rescueGoal(Number((await kv.get(`d:${addDays(key, -1)}:finishes`)) ?? 0));
+  await kv.set(`d:${key}:goal`, String(goal));
+  await kv.expire(`d:${key}:goal`, KEEP);
+  return goal;
+}
+export async function rescueOf(kv: Kv, key: string): Promise<Rescue> {
+  const goal = await goalFor(kv, key);
+  const saved = Number((await kv.get(`d:${key}:finishes`)) ?? 0);
+  return { goal, saved, reached: saved >= goal };
+}
+/** Reward for the community reaching yesterday's goal: golden frogs and one bonus heart today. */
+export async function goldenDay(kv: Kv, key: string): Promise<boolean> {
+  const y = addDays(key, -1);
+  const goal = await kv.get(`d:${y}:goal`);
+  if (!goal) return false;
+  return Number((await kv.get(`d:${y}:finishes`)) ?? 0) >= Number(goal);
+}
+export const heartsMaxFor = async (kv: Kv, key: string) => HEARTS + ((await goldenDay(kv, key)) ? BONUS_HEARTS : 0);
+
+/** Yesterday's results, for the in-game card and the recap comment. Null when nobody played. */
+export async function yesterdayOf(kv: Kv, key: string): Promise<Yesterday | null> {
+  const y = addDays(key, -1);
+  const players = Number((await kv.get(`d:${y}:players`)) ?? 0);
+  if (!players) return null;
+  const rescue = await rescueOf(kv, y);
+  const top = (await kv.zRangeDesc(`d:${y}:lb`, 0, 0))[0];
+  let winner: Yesterday['winner'] = null;
+  if (top) {
+    const b = parse<{ name: string } | null>(await kv.hGet(`d:${y}:best`, top.member), null);
+    if (b) winner = { name: b.name, score: fromLb(top.score) };
+  }
+  let deadliest: Yesterday['deadliest'] = null;
+  const deaths = await kv.hGetAll(`d:${y}:deaths`);
+  const yc = parse<Course | null>(await kv.get(`course:${y}`), null);
+  for (const [f, n] of Object.entries(deaths)) {
+    if (!deadliest || Number(n) > deadliest.n) {
+      const [x, kind] = f.split('|');
+      const world = yc ? worldAt(yc, Number(x)) : 'kitchen';
+      deadliest = { kind: kind as HazardKind, n: Number(n), world };
+    }
+  }
+  const today = parse<Course | null>(await kv.get(`course:${key}`), null);
+  return { num: dayNum(y), players, saved: rescue.saved, goal: rescue.goal, rescued: rescue.reached, winner, deadliest, voted: today?.vote ?? null };
+}
+
+/** The recap the app posts (and pins) on each new day's post. */
+export function recapText(y: Yesterday, today: Course): string {
+  const lines = [`📰 **Yesterday in the pond (Day ${y.num})**`, ''];
+  if (y.winner) lines.push(`🏆 **Frog of the Day:** u/${y.winner.name} with ${y.winner.score} points`);
+  if (y.deadliest) lines.push(`☠️ **Deadliest spot:** ${DEATH_TEXT[y.deadliest.kind].icon} ${y.deadliest.n} frog${y.deadliest.n === 1 ? '' : 's'} ${DEATH_TEXT[y.deadliest.kind].verb} in ${WORLDS[y.deadliest.world].name}`);
+  lines.push(y.rescued ? `🐸 **Rescue goal reached:** ${y.saved}/${y.goal} frogs made it home. Golden frogs and a bonus heart for everyone today! 💛` : `🐸 **Rescue goal:** ${y.saved}/${y.goal} frogs made it home. So close! Let's reach today's goal together.`);
+  if (y.voted) lines.push(`🗳️ **Your vote picked:** ${WORLDS[y.voted].icon} ${WORLDS[y.voted].name} for today`);
+  lines.push(`👥 ${y.players} frog${y.players === 1 ? '' : 's'} played`, '', `Today's course: **${routeName(today)}**. Good luck! 🐸`);
+  return lines.join('\n');
+}
+
 type UserRow = { name: string; streak: number; last: string; days: number };
 async function readUser(kv: Kv, uid: string): Promise<UserRow> {
   const h = await kv.hGetAll(`u:${uid}`);
@@ -106,7 +166,8 @@ export async function buildState(deps: Deps, key: string, who: Ident | null): Pr
   const votes: Partial<Record<WorldId, number>> = {};
   for (const w of WORLD_IDS) if (votesRaw[w]) votes[w] = Number(votesRaw[w]);
   let rank: number | null = null;
-  const me: Me = { loggedIn: !!who, name: who?.name ?? null, heartsLeft: HEARTS, best: 0, runs: [], streak: 0, badge: null, vote: null, shared: false, ghost: null };
+  const [rescue, golden, yesterday, heartsMax] = await Promise.all([rescueOf(kv, key), goldenDay(kv, key), yesterdayOf(kv, key), heartsMaxFor(kv, key)]);
+  const me: Me = { loggedIn: !!who, name: who?.name ?? null, heartsLeft: heartsMax, heartsMax, best: 0, runs: [], streak: 0, badge: null, vote: null, shared: false, ghost: null };
   if (who) {
     const [used, mineRaw, u, myVote, shared, myBest, r, total] = await Promise.all([
       kv.hGet(`d:${key}:hearts`, who.userId),
@@ -118,7 +179,7 @@ export async function buildState(deps: Deps, key: string, who: Ident | null): Pr
       kv.zRank(`d:${key}:lb`, who.userId),
       kv.zCard(`d:${key}:lb`),
     ]);
-    me.heartsLeft = Math.max(0, HEARTS - Number(used ?? 0));
+    me.heartsLeft = Math.max(0, heartsMax - Number(used ?? 0));
     me.runs = parse<RunSummary[]>(mineRaw, []);
     me.best = me.runs.reduce((m, x) => Math.max(m, x.score), 0);
     const alive = u.last === key || u.last === addDays(key, -1);
@@ -130,7 +191,7 @@ export async function buildState(deps: Deps, key: string, who: Ident | null): Pr
     if (b) me.ghost = { name: b.name, score: b.score, run: b.run };
     if (r !== undefined) rank = total - r;
   }
-  const stats: Stats = { players: Number(players ?? 0), runs: Number(runs ?? 0), finishes: Number(finishes ?? 0), top, rank, deaths, ghost, votes, voteOptions: voteOptions(addDays(key, 1)) };
+  const stats: Stats = { players: Number(players ?? 0), runs: Number(runs ?? 0), finishes: Number(finishes ?? 0), top, rank, deaths, ghost, votes, voteOptions: voteOptions(addDays(key, 1)), rescue, golden, yesterday };
   const now = deps.now();
   return {
     course,
@@ -150,15 +211,16 @@ export async function startRun(deps: Deps, key: string): Promise<StartResponse> 
   if (!who) throw new GameError(401, 'Log in to Reddit to play and save your score.');
   if (key !== dayKey(deps.now())) throw new GameError(400, 'This day is over. Play today’s course!');
   const { kv } = deps;
+  const max = await heartsMaxFor(kv, key);
   const used = await kv.hIncrBy(`d:${key}:hearts`, who.userId, 1);
-  if (used > HEARTS) {
+  if (used > max) {
     await kv.hIncrBy(`d:${key}:hearts`, who.userId, -1);
     throw new GameError(429, 'No hearts left today. Your frog rests until midnight UTC!');
   }
   await kv.expire(`d:${key}:hearts`, KEEP);
   const runId = `${deps.now().getTime().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
   await kv.hSet(`d:${key}:active`, { [who.userId]: JSON.stringify({ runId, at: deps.now().getTime() }) });
-  return { ok: true, runId, heartsLeft: HEARTS - used };
+  return { ok: true, runId, heartsLeft: max - used };
 }
 
 export async function finishRun(deps: Deps, key: string, body: { runId?: unknown; run?: unknown }): Promise<FinishResponse> {
@@ -183,7 +245,12 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
   const first = (await kv.hIncrBy(`d:${key}:seen`, who.userId, 1)) === 1;
   if (first) await kv.incrBy(`d:${key}:players`, 1);
   await kv.incrBy(`d:${key}:runs`, 1);
-  if (outcome.finished) await kv.incrBy(`d:${key}:finishes`, 1);
+  let saved = Number((await kv.get(`d:${key}:finishes`)) ?? 0);
+  if (outcome.finished) {
+    saved = await kv.incrBy(`d:${key}:finishes`, 1);
+    const goal = await goalFor(kv, key);
+    if (saved === goal) await deps.broadcast(channelFor(key), { type: 'rescue', name: who.name, goal }).catch(() => {});
+  }
   if (outcome.death) await kv.hIncrBy(`d:${key}:deaths`, `${Math.floor(outcome.death.x / 40) * 40}|${outcome.death.kind}`, 1);
 
   const mine = parse<RunSummary[]>(await kv.hGet(`d:${key}:mine`, who.userId), []);
@@ -197,7 +264,7 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
     await kv.hSet(`d:${key}:best`, { [who.userId]: JSON.stringify({ name: who.name, score: outcome.score, finished: outcome.finished, run: body.run }) });
     await kv.zAdd(`d:${key}:lb`, who.userId, lbScore(outcome.score, deps.now()));
   }
-  for (const k of ['seen', 'deaths', 'mine', 'best', 'lb', 'active']) await kv.expire(`d:${key}:${k}`, KEEP);
+  for (const k of ['seen', 'deaths', 'mine', 'best', 'lb', 'active', 'finishes', 'players', 'runs']) await kv.expire(`d:${key}:${k}`, KEEP);
 
   // streak: any run counts as playing the day
   const u = await readUser(kv, who.userId);
@@ -216,6 +283,7 @@ export async function finishRun(deps: Deps, key: string, body: { runId?: unknown
       meters: outcome.meters,
       finished: outcome.finished,
       death: outcome.death ? { kind: outcome.death.kind, x: outcome.death.x } : null,
+      saved,
     })
     .catch(() => {});
 
@@ -249,7 +317,7 @@ async function readVotes(kv: Kv, key: string): Promise<Partial<Record<WorldId, n
 export function resultText(st: StateResponse): string {
   const runs = st.me.runs;
   const best = runs.reduce<RunSummary | null>((b, r) => (!b || r.score > b.score ? r : b), null);
-  const hearts = '💚'.repeat(st.me.heartsLeft) + '🖤'.repeat(Math.max(0, 3 - st.me.heartsLeft));
+  const hearts = (st.stats.golden ? '💛' : '💚').repeat(st.me.heartsLeft) + '🖤'.repeat(Math.max(0, st.me.heartsMax - st.me.heartsLeft));
   const line = best?.finished ? `🏁 Made it home with ${best.score} points` : best ? `${DEATH_TEXT[best.death!].icon} Best: ${best.score} points before my frog ${DEATH_TEXT[best.death!].verb}` : '';
   return [`🐸 Ribbit Run · Day ${st.course.num} · ${routeName(st.course)}`, line, `${hearts}${st.stats.rank ? ` · #${st.stats.rank} today` : ''}${st.me.streak > 1 ? ` · 🔥 ${st.me.streak}-day streak` : ''}`, 'Can your frog get further?'].filter(Boolean).join('\n');
 }

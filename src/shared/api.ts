@@ -4,11 +4,27 @@ export type RunSummary = { score: number; meters: number; flies: number; finishe
 export type LeaderRow = { name: string; score: number; finished: boolean };
 export type DeathSpot = { x: number; kind: HazardKind; n: number };
 export type Ghost = { name: string; score: number; run: Run };
+/** The community rescue goal: every frog that reaches home counts for everyone. */
+export type Rescue = { goal: number; saved: number; reached: boolean };
+/** Yesterday's results, shown in the game and posted as the daily recap comment. */
+export type Yesterday = {
+  num: number;
+  players: number;
+  saved: number;
+  goal: number;
+  rescued: boolean;
+  winner: { name: string; score: number } | null;
+  deadliest: { kind: HazardKind; n: number; world: WorldId } | null;
+  /** The world yesterday's vote added to today's course, if any. */
+  voted: WorldId | null;
+};
 
 export type Me = {
   loggedIn: boolean;
   name: string | null;
   heartsLeft: number;
+  /** 3, or 4 the day after the community reached its rescue goal. */
+  heartsMax: number;
   best: number;
   runs: RunSummary[];
   streak: number;
@@ -30,6 +46,10 @@ export type Stats = {
   ghost: Ghost | null;
   votes: Partial<Record<WorldId, number>>;
   voteOptions: WorldId[];
+  rescue: Rescue;
+  /** Today's reward for reaching yesterday's goal: golden frogs and a bonus heart. */
+  golden: boolean;
+  yesterday: Yesterday | null;
 };
 
 export type StateResponse = {
@@ -50,5 +70,6 @@ export type FinishResponse = { ok: true; outcome: Outcome; best: boolean; rank: 
 export type SimpleResponse = { ok: boolean; message: string };
 
 export type LiveMessage =
-  | { type: 'run'; name: string; score: number; meters: number; finished: boolean; death: { kind: HazardKind; x: number } | null }
+  | { type: 'run'; name: string; score: number; meters: number; finished: boolean; death: { kind: HazardKind; x: number } | null; saved: number }
+  | { type: 'rescue'; name: string; goal: number }
   | { type: 'vote'; votes: Partial<Record<WorldId, number>> };

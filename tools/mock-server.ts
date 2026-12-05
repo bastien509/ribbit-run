@@ -31,9 +31,11 @@ app.route('/api', makeApi(deps, { postKey: () => req.searchParams.get('day') ?? 
 
 const NAMES = ['lilypad_lou', 'toadally_rad', 'hopscotch_hal', 'ribbit_rita', 'pondering_pete', 'croak_n_roll', 'tadpole_tia', 'bullfrog_bo', 'swampy_sue', 'leapy_lee', 'mossy_max', 'fly_catcher_fay', 'greenhopper', 'puddle_jumper', 'bogwalker', 'reed_runner', 'newt_nora', 'marsh_mike', 'drizzle_dee', 'lotus_lars'];
 const seeded = new Set<string>();
-async function seed(key: string, n: number) {
+async function seed(key: string, n: number, withYesterday = true) {
   if (seeded.has(key)) return;
   seeded.add(key);
+  // yesterday's players too, so the recap card and the rescue goal have history
+  if (withYesterday) await seed(addDays(key, -1), n, false);
   const keep = req;
   const c = await getCourse(kv, key);
   const best = solve(c)!;

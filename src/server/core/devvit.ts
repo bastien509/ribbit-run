@@ -2,7 +2,7 @@ import { context, reddit, redis, realtime } from '@devvit/web/server';
 import type { Deps } from './game';
 import type { Kv } from './store';
 import type { Platform } from '../routes/api';
-import { dayKey, dayNum, getCourse, routeName } from './game';
+import { addDays, dayKey, dayNum, getCourse, recapText, routeName, yesterdayOf } from './game';
 
 export const redisKv: Kv = {
   get: (k) => redis.get(k),
@@ -73,5 +73,20 @@ export async function ensureDailyPost(now = new Date()): Promise<{ postId: strin
     postData: { key },
   });
   await redis.set(`daypost:${key}`, post.id);
+  await postRecap(post.id, key, c, subredditName).catch((e) => console.error(`recap failed: ${e}`));
   return { postId: post.id, created: true };
+}
+
+/** Posts (and pins) yesterday's recap on the new post, and gives yesterday's winner the Frog of the Day flair. */
+async function postRecap(postId: string, key: string, course: Awaited<ReturnType<typeof getCourse>>, subredditName: string) {
+  const y = await yesterdayOf(redisKv, key);
+  if (!y) return;
+  const comment = await reddit.submitComment({ id: postId as `t3_${string}`, text: recapText(y, course), runAs: 'APP' });
+  await comment.distinguish(true).catch((e) => console.error(`pin failed: ${e}`));
+  if (y.winner) {
+    await reddit
+      .setUserFlair({ subredditName, username: y.winner.name, text: `👑 Frog of the Day · Day ${y.num}`, backgroundColor: '#F5C518', textColor: 'dark' })
+      .catch((e) => console.error(`flair failed: ${e}`));
+  }
+  void addDays;
 }

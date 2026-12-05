@@ -34,11 +34,14 @@ Every day a new course is posted, and the whole subreddit plays the **same one**
 ## Played together
 
 - **Same course for everyone**, posted automatically every day.
+- **Subreddit rescue goal:** every frog that reaches home fills one shared bar ("37 / 50 frogs saved today"). If the community reaches the goal, everyone gets **golden frogs and a bonus heart** the next day. Each day's goal is a little higher than the day before.
+- **Daily recap:** when the new course is posted, the app pins a comment on it: 🏆 Frog of the Day, ☠️ the deadliest spot, the rescue result and the vote winner. Yesterday's winner gets a **👑 Frog of the Day** flair. The same recap appears on the home screen.
 - **Race the leader (optional):** switch on ghost frogs to see today's leader and your own best run hop beside you. Off by default, so the course stays clear.
 - **Where frogs fell:** every fall is counted. Red markers in the game show where the community fell today (for example "🍲 23"), and a map on the home screen shows the deadliest spots.
 - **Live feed:** "u/someone was boiled in a pot at 212 m" appears as it happens, and the leaderboard updates live.
 - **Community vote:** vote for tomorrow's third world. The winner joins tomorrow's course for everyone.
 - **Watch the leader:** replay the top run of the day, frame by frame.
+- **Frog outfits from streaks:** play days in a row and your frog wears what you earned: 🧣 scarf (2 days), 👒 sun hat (5), 🕶️ shades (10), 👑 crown (20).
 - **Streak badges** as user flair (🐸 2 days, 🍃 5, 🌿 10, 👑 20) and spoiler-free result sharing in the comments.
 
 ## Fair and cheat-proof
@@ -63,9 +66,9 @@ flowchart LR
 
 Devvit Web, React 19, TypeScript, Tailwind 4, Vite, Hono. The game is drawn on a 2D canvas in code (no image files): five worlds with parallax backgrounds, animated hazards, the frog and its death animations (boiled, singed, frozen, launched, snapped). Sound is synthesised with the Web Audio API and off by default.
 
-- **Redis:** courses, hearts, runs, best runs (for ghosts and replays), leaderboard, death map, votes, streaks.
-- **Realtime:** live feed, death markers and vote counts.
-- **Scheduler:** a new course post every day at 00:01 UTC. An install trigger posts the first one.
+- **Redis:** courses, hearts, runs, best runs (for ghosts and replays), leaderboard, death map, votes, streaks, rescue goals.
+- **Realtime:** live feed, death markers, vote counts, the rescue bar and a celebration when the goal is reached.
+- **Scheduler:** a new course post every day at 00:01 UTC, with the pinned recap comment and the Frog of the Day flair. An install trigger posts the first one.
 - **User actions** (comment, subscribe) only on a button press.
 
 Font: Bungee (SIL Open Font License, `public/fonts/OFL-Bungee.txt`).
@@ -82,7 +85,7 @@ Install the app and today's course is posted automatically, then a new one every
 
 ```bash
 npm install
-npm run test:unit   # 11 tests: solver, replay, fairness windows, hearts, anti-cheat, vote
+npm run test:unit   # 14 tests: solver, replay, fairness windows, hearts, anti-cheat, vote, rescue goal, recap, outfits
 npm run build && npm run mock   # local copy: http://localhost:8790/game.html?mock&user=you&unlimited
 npm run dev         # playtest on Reddit
 ```

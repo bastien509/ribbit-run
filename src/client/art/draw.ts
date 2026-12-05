@@ -1,5 +1,5 @@
 // Everything on screen is drawn here with the 2D canvas: no image files.
-import { DEATH_TEXT, FROG, hazardHeight, isOn, WORLDS, worldAt, type Course, type Hazard, type HazardKind } from '../../shared/engine';
+import { DEATH_TEXT, FROG, hazardHeight, isOn, WORLDS, worldAt, type Course, type Hazard, type HazardKind, type Outfit } from '../../shared/engine';
 import type { DeathSpot } from '../../shared/api';
 import { drawGroundStrip, drawVignette, drawWorld, shadow } from './scenery';
 
@@ -11,7 +11,7 @@ export function makeView(W: number, H: number, dpr = 1): View {
   return { W, H, s, dpr, groundY: Math.round(H * (portrait ? 0.62 : 0.74)), frogSX: Math.round(W * (portrait ? 0.17 : 0.22)) };
 }
 
-export type FrogDraw = { x: number; y: number; vy: number; grounded: boolean; tick: number; dead: null | { kind: HazardKind; t: number }; finished?: boolean };
+export type FrogDraw = { x: number; y: number; vy: number; grounded: boolean; tick: number; dead: null | { kind: HazardKind; t: number }; finished?: boolean; golden?: boolean; outfit?: Outfit };
 export type GhostDraw = FrogDraw & { name: string; color: string };
 export type Scene = {
   course: Course;
@@ -287,7 +287,7 @@ function drawHazard(ctx: CanvasRenderingContext2D, v: View, z: Hazard, sx: numbe
 
 // ---------------------------------------------------------------- frog
 
-export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, f: { vy: number; grounded: boolean; tick: number; dead: FrogDraw['dead'] }, opts: { alpha?: number; outline?: string; body?: string } = {}) {
+export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, f: { vy: number; grounded: boolean; tick: number; dead: FrogDraw['dead'] }, opts: { alpha?: number; outline?: string; body?: string; outfit?: Outfit } = {}) {
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
   const d = f.dead;
@@ -407,6 +407,7 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s:
   if (dead) ctx.arc(W * 0.3, -H * 0.42, W * 0.08, Math.PI * 1.15, Math.PI * 1.85);
   else ctx.arc(W * 0.3, -H * 0.56, W * 0.12, 0.2, Math.PI * 0.75);
   ctx.stroke();
+  drawOutfit(ctx, opts.outfit ?? 'none', W, H, s);
   // front leg
   ctx.fillStyle = shade(body, -0.1);
   ctx.beginPath();
@@ -443,6 +444,65 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s:
         ctx.fill();
       }
     }
+  }
+}
+
+/** Streak outfits, drawn in the frog's own coordinates (origin at its feet, facing right). */
+function drawOutfit(ctx: CanvasRenderingContext2D, o: Outfit, W: number, H: number, s: number) {
+  if (o === 'none') return;
+  if (o === 'scarf' || o === 'hat' || o === 'glasses' || o === 'crown') {
+    // the red scarf comes with every outfit: it is the first one earned
+    ctx.fillStyle = '#d6303a';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.12, -H * 0.62, W * 0.42, H * 0.1, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b8222c';
+    ctx.beginPath();
+    ctx.moveTo(-W * 0.22, -H * 0.62);
+    ctx.lineTo(-W * 0.5, -H * 0.42);
+    ctx.lineTo(-W * 0.36, -H * 0.38);
+    ctx.lineTo(-W * 0.14, -H * 0.56);
+    ctx.fill();
+  }
+  if (o === 'hat') {
+    ctx.fillStyle = '#e8c56a';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.24, -H * 1.0, W * 0.42, H * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(W * 0.24, -H * 1.1, W * 0.2, H * 0.16, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d6303a';
+    ctx.fillRect(W * 0.04, -H * 1.08, W * 0.4, H * 0.05);
+  }
+  if (o === 'glasses') {
+    ctx.fillStyle = '#111';
+    for (const ex of [0.12, 0.36]) {
+      ctx.beginPath();
+      ctx.ellipse(W * ex, -H * 0.88, W * 0.11, H * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillRect(W * 0.12, -H * 0.9, W * 0.24, 1.6 * s);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(W * 0.07, -H * 0.93, W * 0.04, H * 0.03);
+    ctx.fillRect(W * 0.31, -H * 0.93, W * 0.04, H * 0.03);
+  }
+  if (o === 'crown') {
+    ctx.fillStyle = '#f5c518';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.06, -H * 1.02);
+    ctx.lineTo(W * 0.06, -H * 1.22);
+    ctx.lineTo(W * 0.15, -H * 1.1);
+    ctx.lineTo(W * 0.24, -H * 1.3);
+    ctx.lineTo(W * 0.33, -H * 1.1);
+    ctx.lineTo(W * 0.42, -H * 1.22);
+    ctx.lineTo(W * 0.42, -H * 1.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#d6303a';
+    ctx.beginPath();
+    ctx.arc(W * 0.24, -H * 1.1, W * 0.04, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -576,7 +636,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: View, sc: Scene) {
   // player
   const f = sc.frog;
   if (!f.dead || (f.dead.kind !== 'hole' && f.dead.kind !== 'icehole' && f.dead.kind !== 'geyser')) shadow(ctx, toX(f.x), v.groundY, FROG.w * 1.1 * s, f.y);
-  drawFrog(ctx, toX(f.x), v.groundY - f.y * s, s, f);
+  drawFrog(ctx, toX(f.x), v.groundY - f.y * s, s, f, { ...(f.golden ? { body: '#f2c230' } : {}), outfit: f.outfit ?? 'none' });
 
   // floating text (fly +25 etc.)
   for (const p of sc.pops) {

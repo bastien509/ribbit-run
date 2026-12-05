@@ -1,7 +1,7 @@
 import './index.css';
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HEARTS, solve, WORLDS } from '../shared/engine';
+import { solve, WORLDS } from '../shared/engine';
 import type { StateResponse } from '../shared/api';
 import { api } from './lib/api';
 import { expand } from './lib/platform';
@@ -38,10 +38,13 @@ function Splash() {
                 ? `🐸 ${d.stats.players} frog${d.stats.players === 1 ? '' : 's'} today · 🏁 ${d.stats.finishes} made it home${d.stats.top[0] ? ` · 👑 u/${d.stats.top[0].name} ${d.stats.top[0].score}` : ''}`
                 : 'Be the first frog on today’s course!'}
             </p>
+            <p className="text-xs font-bold text-center" style={{ color: d.stats.rescue.reached ? 'var(--gold-2)' : 'var(--frog-2)' }}>
+              🐸 Rescue goal: {d.stats.rescue.saved}/{d.stats.rescue.goal} frogs home{d.stats.rescue.reached ? ' · reached! 🎉' : ''}
+            </p>
             <span className="text-2xl" aria-label={`${d.me.heartsLeft} hearts left`}>
-              {Array.from({ length: HEARTS }, (_, i) => (
+              {Array.from({ length: d.me.heartsMax }, (_, i) => (
                 <span key={i} style={{ filter: i < d.me.heartsLeft ? 'none' : 'grayscale(1) brightness(.4)' }}>
-                  💚
+                  {d.stats.golden ? '💛' : '💚'}
                 </span>
               ))}
             </span>

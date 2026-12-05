@@ -72,7 +72,7 @@ export async function live(channel: string, onMsg: (m: LiveMessage) => void): Pr
       channel,
       onMessage: (data) => {
         const m = data as LiveMessage;
-        if (m && (m.type === 'run' || m.type === 'vote')) onMsg(m);
+        if (m && (m.type === 'run' || m.type === 'vote' || m.type === 'rescue')) onMsg(m);
       },
     });
     return () => {

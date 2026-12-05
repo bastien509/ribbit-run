@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryKv } from '../src/server/core/store';
-import { addDays, buildState, finishRun, getCourse, startRun, vote, type Deps } from '../src/server/core/game';
-import { solve, voteOptions, worldsFor, type Run } from '../src/shared/engine';
+import { addDays, buildState, finishRun, getCourse, recapText, startRun, vote, yesterdayOf, type Deps } from '../src/server/core/game';
+import { nextOutfit, outfitFor, rescueGoal, solve, voteOptions, worldsFor, type Run } from '../src/shared/engine';
 
 const KEY = '2026-12-07';
 function world(user = 'alice') {
@@ -83,4 +83,64 @@ test('the community vote picks tomorrow’s third world', async () => {
   const c = await getCourse(w.kv, tomorrow);
   assert.equal(c.segments[2]!.world, pickW);
   assert.equal(c.vote, pickW);
+});
+
+test('rescue goal: frogs saved by everyone fill one bar; reaching it gives golden frogs and a bonus heart tomorrow', async () => {
+  const w = world();
+  const c = await getCourse(w.kv, KEY);
+  const run = solve(c)!;
+  const goal = rescueGoal(0);
+  assert.equal(goal, 8);
+  for (let i = 0; i < goal; i++) {
+    w.as(`saver${i}`);
+    const s = await startRun(w.deps, KEY);
+    w.wait(200);
+    await finishRun(w.deps, KEY, { runId: s.runId, run });
+  }
+  const st = await buildState(w.deps, KEY, { userId: 't2_saver0', name: 'saver0' });
+  assert.deepEqual(st.stats.rescue, { goal: 8, saved: 8, reached: true });
+  assert.equal(w.sent.filter((m) => (m as { type: string }).type === 'rescue').length, 1, 'one celebration when the goal is crossed');
+  // the next day: golden frogs, 4 hearts, and a bigger goal
+  const tomorrow = addDays(KEY, 1);
+  const t = await buildState(w.deps, tomorrow, { userId: 't2_new', name: 'new' });
+  assert.equal(t.stats.golden, true);
+  assert.equal(t.me.heartsMax, 4);
+  assert.equal(t.stats.rescue.goal, rescueGoal(8));
+});
+
+test('daily recap names the Frog of the Day, the deadliest spot and the rescue result', async () => {
+  const w = world();
+  const c = await getCourse(w.kv, KEY);
+  w.as('champ');
+  let s = await startRun(w.deps, KEY);
+  w.wait(200);
+  await finishRun(w.deps, KEY, { runId: s.runId, run: solve(c)! });
+  for (const u of ['a', 'b']) {
+    w.as(u);
+    s = await startRun(w.deps, KEY);
+    w.wait(30);
+    await finishRun(w.deps, KEY, { runId: s.runId, run: dieEarly });
+  }
+  const tomorrow = addDays(KEY, 1);
+  const y = await yesterdayOf(w.kv, tomorrow);
+  assert.ok(y);
+  assert.equal(y!.winner?.name, 'champ');
+  assert.equal(y!.players, 3);
+  assert.equal(y!.deadliest?.n, 2);
+  assert.equal(y!.rescued, false);
+  const text = recapText(y!, await getCourse(w.kv, tomorrow));
+  assert.match(text, /Frog of the Day:\*\* u\/champ/);
+  assert.match(text, /Deadliest spot/);
+  assert.match(text, /1\/8 frogs made it home/);
+  assert.equal(await yesterdayOf(w.kv, KEY), null, 'no recap when nobody played the day before');
+});
+
+test('streak outfits: scarf at 2 days, hat at 5, shades at 10, crown at 20', () => {
+  assert.equal(outfitFor(1), 'none');
+  assert.equal(outfitFor(2), 'scarf');
+  assert.equal(outfitFor(7), 'hat');
+  assert.equal(outfitFor(12), 'glasses');
+  assert.equal(outfitFor(30), 'crown');
+  assert.equal(nextOutfit(3)?.outfit, 'hat');
+  assert.equal(nextOutfit(25), null);
 });

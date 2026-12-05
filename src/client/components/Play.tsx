@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { DEATH_TEXT, HEARTS, METERS, newFrog, scoreOf, step, WORLDS, type Course, type FrogState, type HazardKind, type Press, type Run, type WorldId } from '../../shared/engine';
+import { DEATH_TEXT, HEARTS, METERS, newFrog, scoreOf, step, WORLDS, type Course, type FrogState, type HazardKind, type Outfit, type Press, type Run, type WorldId } from '../../shared/engine';
 import type { DeathSpot, Ghost } from '../../shared/api';
 import { drawScene, makeView, type GhostDraw, type Scene } from '../art/draw';
 import { sound } from '../lib/sound';
@@ -17,6 +17,10 @@ type Props = {
   onEnd?: (e: PlayEnd) => void;
   /** Local testing only: plays this run instead of reading taps (the solver's proven run). */
   autopilot?: Run | undefined;
+  heartsMax?: number;
+  /** Reward day: the frog is golden. */
+  golden?: boolean;
+  outfit?: Outfit;
 };
 
 const GHOST_COLORS = ['#ffd84d', '#9ad7ff', '#ff9ad5'];
@@ -28,16 +32,16 @@ function pressAt(p: Press[], sim: { pi: number }, tick: number): { down: boolean
   return { down: !!q && q[0] === tick, held: !!q && q[0] <= tick && tick <= q[1] };
 }
 
-export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd, autopilot }: Props) {
+export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd, autopilot, heartsMax = HEARTS, golden = false, outfit = 'none' }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef({ pending: false, down: false });
   const endRef = useRef(onEnd);
   // live updates (new death marks, a new leader) must not restart a run in progress
-  const live = useRef({ course, ghosts, deaths });
+  const live = useRef({ course, ghosts, deaths, golden, outfit });
   useEffect(() => {
     endRef.current = onEnd;
-    live.current = { course, ghosts, deaths };
+    live.current = { course, ghosts, deaths, golden, outfit };
   });
   const [hud, setHud] = useState({ score: 0, meters: 0, flies: 0, world: course.segments[0]!.world as WorldId, progress: 0, count: mode === 'play' ? 3 : 0, banner: '' as string, dead: null as null | HazardKind, finished: false });
 
@@ -166,7 +170,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
         camX: me.f.x,
         tick,
         time: (now - t0) / 1000,
-        frog: { x: me.f.x, y: me.f.y, vy: me.f.vy, grounded: me.f.grounded, tick, dead: deadT(me) },
+        frog: { x: me.f.x, y: me.f.y, vy: me.f.vy, grounded: me.f.grounded, tick, dead: deadT(me), golden: live.current.golden, outfit: live.current.outfit },
         ghosts: gd,
         deaths: live.current.deaths,
         got: me.f.got,
@@ -249,9 +253,9 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
             <div className="flex items-center gap-2">
               {mode === 'play' && (
                 <div className="flex gap-0.5 text-xl" aria-label={`${hearts} hearts left`}>
-                  {Array.from({ length: HEARTS }, (_, i) => (
+                  {Array.from({ length: heartsMax }, (_, i) => (
                     <span key={i} className={i === hearts - 1 && hud.dead ? 'heart-lost inline-block' : 'inline-block'} style={{ filter: i < hearts ? 'none' : 'grayscale(1) brightness(.45)' }}>
-                      💚
+                      {golden ? '💛' : '💚'}
                     </span>
                   ))}
                 </div>
