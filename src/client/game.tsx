@@ -196,6 +196,12 @@ function App() {
     };
   }, [data?.channel]);
 
+  // local testing / recording only: ?mock&autoplay on localhost plays the solver's proven run
+  const autopilot = useMemo(() => {
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    return data && local && new URLSearchParams(location.search).has('autoplay') ? (solve(data.course) ?? undefined) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.course.key]);
   const ghosts = useMemo(() => {
     if (!data) return [];
     const g = [];
@@ -258,7 +264,7 @@ function App() {
   if (view.kind === 'play')
     return (
       <div className="h-full relative overflow-hidden" style={{ background: '#111' }}>
-        <Play course={data.course} ghosts={ghosts} deaths={data.stats.deaths} mode="play" hearts={view.hearts} onEnd={(e) => void ended(view.runId, e)} />
+        <Play course={data.course} ghosts={ghosts} deaths={data.stats.deaths} mode="play" hearts={view.hearts} autopilot={autopilot} onEnd={(e) => void ended(view.runId, e)} />
         <Toasts />
       </div>
     );

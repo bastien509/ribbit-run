@@ -15,6 +15,8 @@ type Props = {
   run?: Run | undefined;
   hearts?: number;
   onEnd?: (e: PlayEnd) => void;
+  /** Local testing only: plays this run instead of reading taps (the solver's proven run). */
+  autopilot?: Run | undefined;
 };
 
 const GHOST_COLORS = ['#ffd84d', '#9ad7ff', '#ff9ad5'];
@@ -26,7 +28,7 @@ function pressAt(p: Press[], sim: { pi: number }, tick: number): { down: boolean
   return { down: !!q && q[0] === tick, held: !!q && q[0] <= tick && tick <= q[1] };
 }
 
-export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd }: Props) {
+export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd, autopilot }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef({ pending: false, down: false });
@@ -60,6 +62,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     const fresh = (): Sim => ({ f: newFrog(), presses: [], pi: 0, death: null, finishedAt: null });
     let me = fresh();
     if (run) me.presses = run.presses;
+    const auto = mode === 'play' && autopilot ? { presses: autopilot.presses, pi: 0 } : null;
     let others = ghosts.slice(0, 2).map((g) => ({ ...fresh(), presses: g.run.presses, name: g.name }));
     let tick = 0;
     let acc = 0;
@@ -78,7 +81,12 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     const stepSim = (s: Sim, isMe: boolean) => {
       if (s.death || s.finishedAt !== null) return;
       let down: boolean, held: boolean;
-      if (isMe && mode === 'play') {
+      if (isMe && auto) {
+        ({ down, held } = pressAt(auto.presses, auto, tick));
+        const lp = s.presses[s.presses.length - 1];
+        if (down) s.presses.push([tick, tick]);
+        else if (held && lp && lp[1] === tick - 1) lp[1] = tick;
+      } else if (isMe && mode === 'play') {
         down = input.current.pending;
         input.current.pending = false;
         held = input.current.down || down;
