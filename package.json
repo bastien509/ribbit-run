@@ -13,8 +13,8 @@
     "login": "devvit login",
     "prettier": "prettier --write .",
     "test:types": "tsc --build",
-    "test:unit": "node node_modules/@devvit/build-pack/node_modules/esbuild/bin/esbuild \"tests/*.test.ts\" --bundle --platform=node --format=esm --packages=external --outdir=dist-mock/tests --out-extension:.js=.mjs --log-level=warning && node --test \"dist-mock/tests/*.test.mjs\"",
-    "mock": "node node_modules/@devvit/build-pack/node_modules/esbuild/bin/esbuild tools/mock-server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-mock/mock-server.mjs --log-level=warning && node dist-mock/mock-server.mjs"
+    "test:unit": "esbuild \"tests/*.test.ts\" --bundle --platform=node --format=esm --packages=external --outdir=dist-mock/tests --out-extension:.js=.mjs --log-level=warning && node --test \"dist-mock/tests/*.test.mjs\"",
+    "mock": "esbuild tools/mock-server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-mock/mock-server.mjs --log-level=warning && node dist-mock/mock-server.mjs"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -35,6 +35,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.7",
