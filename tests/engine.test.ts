@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateCourse, replay, solve, validRun, voteOptions, worldsFor, WORLD_IDS, type Course } from '../src/shared/engine';
+import { generateCourse, newFrog, replay, solve, step, validRun, voteOptions, worldsFor, WORLD_IDS, type Course } from '../src/shared/engine';
 
 const days: string[] = [];
 for (let i = 0; i < 60; i++) days.push(new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
@@ -45,4 +45,27 @@ test('bad run payloads are rejected', () => {
   assert.ok(validRun({ presses: [[1, 5], [9, 9]] }));
   for (const bad of [null, {}, { presses: 'x' }, { presses: [[5, 1]] }, { presses: [[1, 5], [5, 7]] }, { presses: [[1.5, 2]] }, { presses: Array.from({ length: 2001 }, (_, i) => [i * 2, i * 2]) }])
     assert.ok(!validRun(bad), JSON.stringify(bad).slice(0, 40));
+});
+
+test('the last world has birds: a full leap under one gets the frog snatched, earlier worlds have none', () => {
+  for (let i = 0; i < 6; i++) {
+    const k = new Date(Date.UTC(2026, 11, 4 + i)).toISOString().slice(0, 10);
+    const c = generateCourse(k, 1);
+    const last = c.segments[c.segments.length - 1]!;
+    const birds = c.hazards.filter((z) => z.kind === 'bird');
+    assert.ok(birds.length >= 3, `${k}: only ${birds.length} birds`);
+    assert.ok(birds.every((b) => b.x >= last.start - 40), `${k}: a bird outside the last world`);
+    // a lone bird over flat ground: walking is safe, a full leap is not
+    const b = birds[0]!;
+    const sky: Course = { ...c, hazards: [{ ...b }], flies: [] };
+    const walk = replay(sky, { presses: [] }, 60 * 60);
+    assert.ok(walk.death === null || walk.death.kind !== 'bird');
+    const f = newFrog();
+    let death = null;
+    while (f.x < b.x + b.w + 40 && !death) {
+      const r = step(sky, f, f.x >= b.x - 60 && f.x < b.x - 60 + 4, f.x >= b.x - 60 && f.x < b.x + 100);
+      if (r && r !== 'finish') death = r;
+    }
+    assert.equal(death?.kind, 'bird', `${k}: a full leap under the bird at h=${b.h} was not caught`);
+  }
 });

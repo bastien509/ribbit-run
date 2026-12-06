@@ -33,7 +33,7 @@ const between = (r: () => number, a: number, b: number) => Math.round(a + r() * 
 // ---------------------------------------------------------------- worlds
 
 export type WorldId = 'kitchen' | 'woods' | 'garden' | 'pond' | 'volcano';
-export type HazardKind = 'pot' | 'burner' | 'fire' | 'hole' | 'icehole' | 'icicle' | 'lava' | 'geyser' | 'croc';
+export type HazardKind = 'pot' | 'burner' | 'fire' | 'hole' | 'icehole' | 'icicle' | 'lava' | 'geyser' | 'croc' | 'bird';
 
 export const WORLDS: Record<WorldId, { name: string; icon: string; speed: number; blurb: string }> = {
   kitchen: { name: 'Hot Kitchen', icon: '🍲', speed: 3.2, blurb: 'Boiling pots and stove burners' },
@@ -54,6 +54,7 @@ export const DEATH_TEXT: Record<HazardKind, { verb: string; icon: string }> = {
   lava: { verb: 'melted in lava', icon: '🌋' },
   geyser: { verb: 'launched by a geyser', icon: '💨' },
   croc: { verb: 'snapped by a crocodile', icon: '🐊' },
+  bird: { verb: 'snatched by a bird', icon: '🦅' },
 };
 
 /** A hazard on the course. Gaps (hole, icehole, lava) are deadly to stand over; the rest are deadly to touch. */
@@ -61,7 +62,7 @@ export type Hazard = {
   kind: HazardKind;
   x: number;
   w: number;
-  /** Height of the solid part (0 for gaps). For icicles: the bottom edge, measured from the ground. */
+  /** Height of the solid part (0 for gaps). For icicles and birds: the bottom edge, measured from the ground. */
   h: number;
   /** Pulsing hazards (burner, geyser, croc) are dangerous only while "on". */
   period?: number;
@@ -185,7 +186,7 @@ export function step(c: Course, f: FrogState, down: boolean, held: boolean): Out
   for (const z of c.hazards) {
     if (z.x > fx1 + 4) break;
     if (z.x + z.w < fx0 || isGap(z.kind)) continue;
-    if (z.kind === 'icicle') {
+    if (z.kind === 'icicle' || z.kind === 'bird') {
       if (fy1 > z.h) {
         f.tick++;
         return { kind: z.kind, x: f.x, world: worldAt(c, f.x), tick: f.tick };
@@ -402,10 +403,97 @@ export function generateCourse(key: string, num: number, vote?: WorldId): Course
     hazards.sort((a, b) => a.x - b.x);
     flies.sort((a, b) => a.x - b.x);
     const c: Course = { key, num, length: start, segments, hazards, flies, vote };
+    addBirds(c, rng(hashString(`ribbit-birds:${key}:${attempt}`)));
     if (solve(c)) return c;
     lastFail = { c, at: solveStats.furthest };
   }
   throw new Error(`no course for ${key}`);
+}
+
+// ---------------------------------------------------------------- birds
+
+/** Takeoff frames (any hold) that get a walking frog safely past these hazards. Same measure as the fairness test. */
+function takeoffWindow(c: Course, walk: FrogState[], group: Hazard[]): number {
+  const x0 = Math.min(...group.map((z) => z.x));
+  const xEnd = Math.max(...group.map((z) => z.x + z.w));
+  const sub: Course = { ...c, hazards: group, flies: [] };
+  let win = 0;
+  for (const s of walk) {
+    if (s.x < x0 - 240 || s.x > x0 + 10) continue;
+    for (const hold of [0, 3, 6, 9, 12, 15, 18, 21, MAX_HOLD]) {
+      const q = cloneFrog(s);
+      const at = q.tick;
+      let dead = false;
+      while (q.x < xEnd + 60) {
+        const r = step(sub, q, q.tick === at, q.tick <= at + hold);
+        if (r === 'finish') break;
+        if (r) { dead = true; break; }
+      }
+      if (!dead) { win++; break; }
+    }
+  }
+  return win;
+}
+
+/** Birds always fly low enough to catch a full leap: the top of the frog at the peak of one, minus a margin. */
+const BIRD_MAX_H = (() => {
+  let y = 0, vy = JUMP_V, t = 0, top = 0;
+  do {
+    vy -= t < MAX_HOLD && vy > 0 ? G_HOLD : G;
+    y += vy;
+    t++;
+    top = Math.max(top, y);
+  } while (y > 0);
+  return Math.floor(top + FROG.h - 2 - 12);
+})();
+const BIRD_WINDOW = 10; // frames a bird obstacle must still leave (the fairness test asks for 8)
+
+/**
+ * The last world before the Home Pond: birds circle above the obstacles. A small hop still works,
+ * but a leap that is too high gets the frog snatched. Each bird flies as low as it can while the
+ * obstacle stays fair. Earlier worlds are not changed.
+ */
+function addBirds(c: Course, r: () => number) {
+  const last = c.segments[c.segments.length - 1]!;
+  const empty: Course = { ...c, hazards: [], flies: [] };
+  const walk: FrogState[] = [];
+  const f = newFrog();
+  while (f.x < c.length - 50) {
+    if (f.x > last.start - 300) walk.push(cloneFrog(f));
+    step(empty, f, false, false);
+  }
+  // obstacles of the last world, grouped like the fairness test does
+  const groups: Hazard[][] = [];
+  for (const z of c.hazards) {
+    if (z.x < last.start || z.x + z.w > last.end) continue;
+    const g = groups[groups.length - 1];
+    if (g && z.x - Math.max(...g.map((q) => q.x + q.w)) < 40) g.push(z);
+    else groups.push([z]);
+  }
+  const birds: Hazard[] = [];
+  let skip = 1; // the first obstacle of the world has no bird: time to notice them
+  for (const g of groups) {
+    if (skip-- > 0 || r() < 0.2 || g.some((z) => z.kind === 'icicle' || z.kind === 'geyser')) continue;
+    // a leap low enough for a bird may need a narrower obstacle (wide gaps and big fires): shrink it a little at a time
+    const widths = g.map((z) => z.w);
+    found: for (const k of [1, 0.85, 0.7, 0.6]) {
+      g.forEach((z, i) => (z.w = Math.min(widths[i]!, Math.max(24, Math.round(widths[i]! * k)))));
+      const x0 = Math.min(...g.map((z) => z.x)) - 30;
+      const x1 = Math.max(...g.map((z) => z.x + z.w)) + 30;
+      for (let h = 64; h <= BIRD_MAX_H; h += 6) {
+        const bird: Hazard = { kind: 'bird', x: x0, w: x1 - x0, h };
+        if (takeoffWindow(c, walk, [bird, ...g]) >= BIRD_WINDOW) {
+          birds.push(bird);
+          break found;
+        }
+      }
+      g.forEach((z, i) => (z.w = widths[i]!));
+    }
+  }
+  c.hazards.push(...birds);
+  c.hazards.sort((a, b) => a.x - b.x);
+  // flies inside a bird's reach would only lure the frog into it
+  c.flies = c.flies.filter((fl) => !birds.some((b) => fl.x > b.x - 20 && fl.x < b.x + b.w + 20 && fl.y + 12 > b.h - FROG.h));
 }
 
 // ---------------------------------------------------------------- solver
@@ -418,7 +506,7 @@ export function generateCourse(key: string, num: number, vote?: WorldId): Course
 export const solveStats = { furthest: 0 };
 export function solve(c: Course, maxTicks = 60 * 60 * 4): Run | null {
   solveStats.furthest = 0;
-  const HOLDS = [0, 6, 12, 18, MAX_HOLD];
+  const HOLDS = [0, 3, 6, 9, 12, 15, 18, 21, MAX_HOLD];
   const dead = new Set<number>();
   const presses: Press[] = [];
 

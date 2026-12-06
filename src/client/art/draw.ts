@@ -203,6 +203,62 @@ function drawHazard(ctx: CanvasRenderingContext2D, v: View, z: Hazard, sx: numbe
       }
       break;
     }
+    case 'bird': {
+      // hawks circling over the obstacle: their talons hang at the deadly height, so a big leap gets snatched
+      const bottom = gy - z.h * s;
+      const n = Math.max(1, Math.round(z.w / 75));
+      // soft shadow band so the danger zone reads at a glance
+      const band = ctx.createLinearGradient(0, bottom - 40 * s, 0, bottom);
+      band.addColorStop(0, 'rgba(40,30,20,0)');
+      band.addColorStop(1, 'rgba(40,30,20,0.18)');
+      ctx.fillStyle = band;
+      ctx.fillRect(sx, bottom - 40 * s, w, 40 * s);
+      for (let i = 0; i < n; i++) {
+        const bx = sx + (w * (i + 0.5)) / n + Math.sin(time * 1.6 + i * 2.1 + z.x) * 8 * s;
+        const by = bottom - 16 * s + Math.sin(time * 3 + i) * 3 * s;
+        const flap = Math.sin(time * 9 + i * 1.7 + z.x * 0.01);
+        // wings
+        ctx.fillStyle = '#5a3b22';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(bx, by - 2 * s);
+          ctx.quadraticCurveTo(bx + side * 16 * s, by - (10 + flap * 14) * s, bx + side * 30 * s, by - (4 + flap * 18) * s);
+          ctx.quadraticCurveTo(bx + side * 16 * s, by + 2 * s, bx, by + 4 * s);
+          ctx.fill();
+        }
+        // body + white head + yellow beak, looking down at the frog
+        ctx.fillStyle = '#6e4a2c';
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 2 * s, 9 * s, 6 * s, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#f3efe6';
+        ctx.beginPath();
+        ctx.arc(bx - 8 * s, by - 1 * s, 5 * s, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#f5c518';
+        ctx.beginPath();
+        ctx.moveTo(bx - 12 * s, by - 2 * s);
+        ctx.lineTo(bx - 17 * s, by + 2 * s);
+        ctx.lineTo(bx - 11 * s, by + 1 * s);
+        ctx.fill();
+        ctx.fillStyle = '#1b1b1b';
+        ctx.beginPath();
+        ctx.arc(bx - 9 * s, by - 2 * s, 1.2 * s, 0, TAU);
+        ctx.fill();
+        // talons, reaching down to the deadly line
+        ctx.strokeStyle = '#f5c518';
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        for (const dx of [-3, 3]) {
+          ctx.moveTo(bx + dx * s, by + 6 * s);
+          ctx.lineTo(bx + dx * s, bottom);
+          ctx.moveTo(bx + (dx - 3) * s, bottom);
+          ctx.lineTo(bx + (dx + 3) * s, bottom);
+        }
+        ctx.stroke();
+      }
+      break;
+    }
     case 'lava': {
       const g = ctx.createLinearGradient(0, gy, 0, v.H);
       g.addColorStop(0, '#ffb12b');
@@ -334,6 +390,12 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s:
         dy = -t * t * 220;
         rot = t * 9;
         break;
+      case 'bird':
+        // carried off into the sky
+        dy = -t * t * 180;
+        dx = t * 40;
+        rot = Math.sin(t * 8) * 0.25;
+        break;
       case 'croc':
         sy = Math.max(0.01, 1 - t * 3);
         break;
@@ -424,6 +486,15 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, s:
         ctx.fillStyle = d.kind === 'fire' ? `rgba(60,60,60,${0.6 * (1 - p)})` : `rgba(255,255,255,${0.6 * (1 - p)})`;
         ctx.beginPath();
         ctx.arc(x + (i - 1.5) * 8 * s, y - (20 + p * 50) * s, (5 + p * 8) * s, 0, TAU);
+        ctx.fill();
+      }
+    }
+    if (d.kind === 'bird' && t < 1.2) {
+      ctx.fillStyle = 'rgba(110,74,44,0.8)';
+      for (let i = 0; i < 5; i++) {
+        const p = (t * 0.9 + i / 5) % 1;
+        ctx.beginPath();
+        ctx.ellipse(x + (i - 2) * 10 * s + Math.sin(t * 6 + i) * 6 * s, y - 10 * s + p * 50 * s, 4 * s, 1.6 * s, i, 0, TAU);
         ctx.fill();
       }
     }
@@ -694,7 +765,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: View, sc: Scene) {
       ctx.globalAlpha = 1;
     }
   } else {
-    if (!f.dead || (f.dead.kind !== 'hole' && f.dead.kind !== 'icehole' && f.dead.kind !== 'geyser')) shadow(ctx, toX(f.x), v.groundY, FROG.w * 1.1 * s, f.y);
+    if (!f.dead || (f.dead.kind !== 'hole' && f.dead.kind !== 'icehole' && f.dead.kind !== 'geyser' && f.dead.kind !== 'bird')) shadow(ctx, toX(f.x), v.groundY, FROG.w * 1.1 * s, f.y);
     drawFrog(ctx, toX(f.x), v.groundY - f.y * s, s, f, look);
   }
 

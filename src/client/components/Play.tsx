@@ -72,7 +72,7 @@ export function Play({ course, ghosts, deaths, mode, run, hearts = HEARTS, onEnd
     const tutorial = mode === 'play' && !auto && store.get('tutorial') !== '1';
     const lessons = tutorial
       ? course.hazards
-          .filter((z) => z.kind !== 'icicle')
+          .filter((z) => z.kind !== 'icicle' && z.kind !== 'bird')
           .slice(0, 2)
           .map((z) => ({ z, text: (z.kind === 'hole' || z.kind === 'icehole' || z.kind === 'lava') && z.w > 60 ? 'Hold for a big leap!' : z.h > 36 ? 'Hold for a big leap!' : 'Tap now!' }))
       : [];
