@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateCourse, newFrog, replay, solve, step, validRun, voteOptions, worldsFor, WORLD_IDS, type Course } from '../src/shared/engine';
+import { generateCourse, lastWorldCourse, newFrog, replay, solve, step, validRun, voteOptions, worldsFor, WORLD_IDS, type Course } from '../src/shared/engine';
 
 const days: string[] = [];
 for (let i = 0; i < 60; i++) days.push(new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
@@ -67,5 +67,17 @@ test('the last world has birds: a full leap under one gets the frog snatched, ea
       if (r && r !== 'finish') death = r;
     }
     assert.equal(death?.kind, 'bird', `${k}: a full leap under the bird at h=${b.h} was not caught`);
+  }
+});
+
+test('last-world practice keeps the real timing: every practice map is beatable', () => {
+  for (let i = 0; i < 10; i++) {
+    const k = new Date(Date.UTC(2026, 11, 4 + i)).toISOString().slice(0, 10);
+    for (const vote of [undefined, ...WORLD_IDS]) {
+      const p = lastWorldCourse(generateCourse(k, 1, vote));
+      const run = solve(p);
+      assert.ok(run, `${k} vote ${vote}: practice of ${p.segments[0]!.world} has no solution`);
+      assert.ok(replay(p, run).finished);
+    }
   }
 });

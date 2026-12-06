@@ -1,7 +1,7 @@
 import './index.css';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DEATH_TEXT, nextOutfit, OUTFITS, outfitFor, solve, WORLDS, type Course, type Outfit, type Run, type WorldId } from '../shared/engine';
+import { DEATH_TEXT, lastWorldCourse, nextOutfit, OUTFITS, outfitFor, solve, WORLDS, type Course, type Outfit, type Run, type WorldId } from '../shared/engine';
 import type { FinishResponse, LiveMessage, Rescue, StateResponse } from '../shared/api';
 import { api } from './lib/api';
 import { askLogin, live, store, toast } from './lib/platform';
@@ -324,6 +324,14 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [leaderKey]);
 
+  // local testing only: &last on localhost practises just the final world, with endless retries and nothing saved
+  const lastOnly = useMemo(() => {
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    return data && local && new URLSearchParams(location.search).has('last') ? lastWorldCourse(data.course) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.course.key]);
+  const [practiceTry, setPracticeTry] = useState(0);
+
   const start = async () => {
     if (!data) return;
     if (!data.me.loggedIn) return askLogin();
@@ -366,6 +374,17 @@ function App() {
       <div className="h-full flex flex-col items-center justify-center gap-2">
         <p className="text-5xl pop-in">🐸</p>
         <p className="title-font muted">Warming up the pond…</p>
+      </div>
+    );
+
+  if (lastOnly)
+    return (
+      <div className="h-full relative overflow-hidden" style={{ background: '#111' }}>
+        <Play key={practiceTry} course={lastOnly} ghosts={[]} deaths={[]} mode="play" hearts={3} heartsMax={3} golden={preview.golden} outfit={preview.outfit ?? outfitFor(data.me.streak)} onEnd={() => setTimeout(() => setPracticeTry((n) => n + 1), 1200)} />
+        <p className="absolute bottom-2 right-3 text-xs" style={{ color: '#f5c518' }}>
+          Practice: last map only · try {practiceTry + 1} · not saved
+        </p>
+        <Toasts />
       </div>
     );
 

@@ -496,6 +496,35 @@ function addBirds(c: Course, r: () => number) {
   c.flies = c.flies.filter((fl) => !birds.some((b) => fl.x > b.x - 20 && fl.x < b.x + b.w + 20 && fl.y + 12 > b.h - FROG.h));
 }
 
+// ---------------------------------------------------------------- last-world practice
+
+/**
+ * The day's final world on its own, for local practice. The frog's position is fixed by the tick, so the
+ * practice frog enters that world exactly where and when the real one does, and the timed hazards
+ * (geysers, crocs, burners) keep the real run's clock. That keeps it as beatable as the full course.
+ */
+export function lastWorldCourse(c: Course): Course {
+  const last = c.segments[c.segments.length - 1]!;
+  const empty: Course = { ...c, hazards: [], flies: [] };
+  const f = newFrog();
+  while (f.x < last.start) step(empty, f, false, false);
+  // a run-up at this world's own speed that ends exactly where and when the real frog enters the world
+  const speed = WORLDS[last.world].speed;
+  const n = Math.ceil(400 / speed);
+  const off = f.x - FROG.x0 - n * speed;
+  const shift = f.tick - n;
+  return {
+    ...c,
+    key: `${c.key}:last`,
+    length: c.length - off,
+    segments: [{ world: last.world, start: 0, end: last.end - off }],
+    hazards: c.hazards
+      .filter((z) => z.x >= last.start - 60)
+      .map((z) => ({ ...z, x: z.x - off, ...(z.period ? { phase: ((((z.phase ?? 0) + shift) % z.period) + z.period) % z.period } : {}) })),
+    flies: c.flies.filter((fl) => fl.x >= last.start).map((fl) => ({ ...fl, x: fl.x - off })),
+  };
+}
+
 // ---------------------------------------------------------------- solver
 
 /**
