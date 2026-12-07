@@ -71,8 +71,7 @@
       inn('s3s', t, a + 0.1);
       rise('s3k', t, a + 0.3); rise('s3t', t, a + 0.5, 0.7, 30);
       slide('c31', t, a + 0.4); slide('c32', t, a + 3.4);
-      if (lt < 4.3) seek('v3', map(lt, [[0, 12.3], [4.3, 16.6]]));
-      else seek('v3', map(lt, [[4.3, 49.6], [8.4, 53.6]]));
+      seek('v3', 0.4 + lt); // real player clip, one continuous take through s3 and s4
     },
     s4(t) {
       const a = 25.4, lt = t - a;
@@ -82,7 +81,7 @@
       const br = p(t, a + 2.7, a + 3.3);
       set('h3', { filter: br > 0 ? `grayscale(${br}) brightness(${1 - br * 0.6})` : 'none', transform: br > 0 && br < 1 ? `scale(${1 + Math.sin(br * Math.PI) * 0.35}) rotate(${-br * 12}deg)` : undefined });
       rise('s4s2', t, a + 2.9, 0.6, 20);
-      seek('v4', map(lt, [[0, 62.8], [4.6, 66.9]]));
+      seek('v4', 0.4 + (t - 17.2));
     },
     s5(t) {
       const a = 29.8, lt = t - a;
